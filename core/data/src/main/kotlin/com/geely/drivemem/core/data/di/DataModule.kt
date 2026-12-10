@@ -1,0 +1,20 @@
+package com.geely.drivemem.core.data.di
+
+import com.geely.drivemem.core.data.ota.BroadcastModeHelperClient
+import com.geely.drivemem.core.data.ota.InstalledVersionSource
+import com.geely.drivemem.core.data.ota.ModeHelperClient
+import com.geely.drivemem.core.data.ota.OtaUpdateRepository
+import com.geely.drivemem.core.data.ota.PackageManagerVersionSource
+import com.geely.drivemem.core.data.ota.UpdateRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface DataModule {
+    @Binds fun bindsUpdateRepository(impl: OtaUpdateRepository): UpdateRepository
+    @Binds fun bindsModeHelperClient(impl: BroadcastModeHelperClient): ModeHelperClient
+    @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
+}
