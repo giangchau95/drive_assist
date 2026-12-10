@@ -8,6 +8,8 @@ import com.geely.drivemem.core.data.ota.PackageManagerVersionSource
 import com.geely.drivemem.core.data.ota.UpdateRepository
 import com.geely.drivemem.core.data.trends.DefaultTrendsRepository
 import com.geely.drivemem.core.data.trends.TrendsRepository
+import com.geely.drivemem.core.data.charging.ChargingRepository
+import com.geely.drivemem.core.data.charging.DefaultChargingRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -19,5 +21,6 @@ internal interface DataModule {
     @Binds fun bindsUpdateRepository(impl: OtaUpdateRepository): UpdateRepository
     @Binds fun bindsModeHelperClient(impl: BroadcastModeHelperClient): ModeHelperClient
     @Binds fun bindsTrendsRepository(impl: DefaultTrendsRepository): TrendsRepository
+    @Binds fun bindsChargingRepository(impl: DefaultChargingRepository): ChargingRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

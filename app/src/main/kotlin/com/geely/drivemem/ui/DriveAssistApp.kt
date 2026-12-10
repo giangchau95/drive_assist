@@ -2,6 +2,7 @@ package com.geely.drivemem.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,8 @@ import com.geely.drivemem.R
 import com.geely.drivemem.core.designsystem.component.DaBackground
 import com.geely.drivemem.core.designsystem.component.DaComingSoon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
+import com.geely.drivemem.feature.charging.ChargingBannerRoute
+import com.geely.drivemem.feature.charging.ChargingRoute
 import com.geely.drivemem.feature.trends.FullChargeReminderDialog
 import com.geely.drivemem.feature.trends.MonthSummaryDialog
 import com.geely.drivemem.feature.trends.TrendsRoute
@@ -46,14 +49,21 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     onCycleAppearance = { onAction(ShellAction.CycleAppearance) },
                 )
                 Spacer(Modifier.width(24.dp))
-                Box(Modifier.weight(1f)) {
-                    when (state.destination) {
-                        TopLevelDestination.Update -> UpdateRoute()
-                        TopLevelDestination.Trends -> TrendsRoute()
-                        else -> DaComingSoon(
-                            title = stringResource(state.destination.label),
-                            message = stringResource(R.string.coming_soon),
-                        )
+                Column(Modifier.weight(1f)) {
+                    // Like the smali build: the charging banner sits on top of the stats tabs.
+                    if (state.destination != TopLevelDestination.Update && state.destination != TopLevelDestination.Apps) {
+                        ChargingBannerRoute()
+                    }
+                    Box(Modifier.weight(1f)) {
+                        when (state.destination) {
+                            TopLevelDestination.Update -> UpdateRoute()
+                            TopLevelDestination.Trends -> TrendsRoute()
+                            TopLevelDestination.Charging -> ChargingRoute()
+                            else -> DaComingSoon(
+                                title = stringResource(state.destination.label),
+                                message = stringResource(R.string.coming_soon),
+                            )
+                        }
                     }
                 }
             }

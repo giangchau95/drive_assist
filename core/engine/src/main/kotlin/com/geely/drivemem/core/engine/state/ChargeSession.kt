@@ -202,6 +202,40 @@ class ChargeSession @Inject constructor(
         publishLive()
     }
 
+    /**
+     * Stores a cost typed by the user (ChargeCostDialog), re-sums the day in daily_stat and
+     * publishes [COST_UPDATED]. Safe from any thread; the open session keeps it for its next write.
+     */
+    fun updateCost(id: Long, cost: Double) {
+        actor.runOnCarThread {
+            if (id == currentSessionRowId) {
+                currentCost = cost
+                persistOpenSession()
+            }
+        }
+        writer.write {
+            try {
+                db.db().update("charge_session", ContentValues().apply { put("cost", cost) }, "id = ?", arrayOf(id.toString()))
+                db.db().execSQL(RESUM_DAY_COST_SQL, arrayOf<Any>(id))
+                actor.runOnCarThread { bus.publish(COST_UPDATED, Reading.ok(id)) }
+            } catch (t: Throwable) {
+                Log.w(TAG, "chargesession updateCost: $t")
+            }
+        }
+    }
+
+    /** Hides a session from the "charge completed" prompt (kept for parity with 1.7.5). */
+    fun dismissSession(id: Long) {
+        writer.write {
+            try {
+                db.db().update("charge_session", ContentValues().apply { put("dismissed", 1) }, "id = ?", arrayOf(id.toString()))
+                actor.runOnCarThread { bus.publish(DISMISSED, Reading.ok(id)) }
+            } catch (t: Throwable) {
+                Log.w(TAG, "chargesession dismissSession: $t")
+            }
+        }
+    }
+
     /** Estimated time to 100 % at the average power so far, or null. */
     fun estimateRemainingMs(soc: Int, elapsedMs: Long): Long? {
         if (soc >= 100) return 0
@@ -411,6 +445,10 @@ class ChargeSession @Inject constructor(
         const val COMPLETED = "charge.completed"
         const val COST_UPDATED = "charge.cost_updated"
         const val DISMISSED = "charge.dismissed"
+        private const val RESUM_DAY_COST_SQL =
+            "UPDATE daily_stat SET charge_cost = (  SELECT COALESCE(SUM(cost), 0) FROM charge_session   " +
+                "WHERE date(charge_session.start_ms/1000,'unixepoch','localtime') = daily_stat.date) WHERE date IN (  " +
+                "SELECT date(start_ms/1000,'unixepoch','localtime') FROM charge_session WHERE id = ?)"
 
         private const val K_START_MS = "charge_open_start_ms"
         private const val K_START_SOC = "charge_open_start_soc"

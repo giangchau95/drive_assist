@@ -76,6 +76,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.feature.update)
     implementation(projects.feature.trends)
+    implementation(projects.feature.charging)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
