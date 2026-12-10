@@ -17,6 +17,7 @@ android {
         applicationId = "com.geely.drivemem"
         versionCode = drivememVersionCode
         versionName = "$drivememVersionBase-$drivememVersionCode"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
     signingConfigs {
@@ -34,6 +35,12 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("drivemem")
+            // -Ppreview: installs next to the live app (own package, own data) for safe testing on the car.
+            if (findProperty("preview") != null) {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview"
+                manifestPlaceholders["appLabel"] = "Drive Assist Preview"
+            }
         }
         release {
             signingConfig = signingConfigs.getByName("drivemem")
@@ -63,6 +70,9 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.prefs)
     implementation(projects.core.vehicle)
+    implementation(projects.core.engine)
+    // Lets R8 see android.car as a library (it is on the car's boot classpath, not in the APK).
+    compileOnly(projects.core.carStubs)
     implementation(projects.core.designsystem)
     implementation(projects.feature.update)
 

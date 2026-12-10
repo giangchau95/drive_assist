@@ -225,3 +225,5 @@ Project Gradle nằm ở gốc repo, cạnh project smali trong `src/`. Bản sm
 - Build: `./gradlew assembleRelease -Pvc=<versionCode>` → `app/build/outputs/apk/release/app-release.apk`, ký bằng `keystore/debug.ks`, package `com.geely.drivemem`, versionName `1.8.0-<vc>`.
 - Test: `./gradlew testDebugUnitTest`. Ảnh giao diện: `./gradlew :feature:update:recordRoborazziDebug`.
 - Cấu trúc (MVVM, theo skill `android-development`): `app` (shell, rail trái) → `feature:update` (Screen + ViewModel + UiState) → `core:data` (repository) → `core:network`, `core:prefs`, `core:vehicle`, `core:model`, `core:designsystem`. Convention plugin trong `build-logic/`.
+- Engine thống kê (`core:engine`, port 1:1 từ bản 1.7.5): `CarActor` đọc VHAL mỗi 30 s trên một luồng riêng, các phiên sạc / chuyến đi / đỗ xe, ghi `car.db` (`core:database`, schema v25 giữ nguyên), `TelemetryService` + `BootReceiver` (watchdog 10 phút). Lớp `android.car` lấy từ máy xe lúc chạy; `core:car-stubs` chỉ để biên dịch.
+- Bản thử cài song song với app thật: `./gradlew :app:assembleDebug -Ppreview` (package `com.geely.drivemem.preview`, dữ liệu riêng).
