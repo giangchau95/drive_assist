@@ -57,7 +57,7 @@ public final class OtaDialog {
                 d.dismiss();
                 String err = OtaUpdater.uninstallAll(a);
                 if (err != null) {
-                    status.setTextColor(Color.parseColor("#FF453A"));
+                    status.setTextColor(Style.DANGER);
                     status.setText(err);
                 } else {
                     status.setTextColor(Style.TEXT);
@@ -65,7 +65,7 @@ public final class OtaDialog {
                 }
             }
         });
-        go.setTextColor(Color.parseColor("#FF453A"));
+        go.setTextColor(Style.DANGER);
         row.addView(go);
         card.addView(row);
         d.show();
@@ -140,13 +140,13 @@ public final class OtaDialog {
                         busy[0] = false;
                         if (!dialog.isShowing()) return;
                         if (info == null) {
-                            status.setTextColor(Color.parseColor("#FF453A"));
+                            status.setTextColor(Style.DANGER);
                             status.setText("Could not check: " + error);
                             return;
                         }
                         latest[0] = info;
                         if (newer) {
-                            status.setTextColor(Color.parseColor("#30D158"));
+                            status.setTextColor(Style.GOOD);
                             status.setText("New version available: " + info.versionName);
                             notes.setText(info.changelog);
                             updateBtn[0].setVisibility(View.VISIBLE);
@@ -164,7 +164,7 @@ public final class OtaDialog {
         TextView uninstall = Style.cardButton(a, "Uninstall all", false, new Runnable() {
             @Override public void run() { confirmUninstall(a, status); }
         });
-        uninstall.setTextColor(Color.parseColor("#FF453A"));
+        uninstall.setTextColor(Style.DANGER);
         row.addView(uninstall);
         row.addView(new View(a), new LinearLayout.LayoutParams(0, 0, 1f));
         TextView close = Style.cardButton(a, "Close", false, new Runnable() {
@@ -179,7 +179,7 @@ public final class OtaDialog {
             @Override public void run() {
                 String err = OtaUpdater.install(a, latest[0]);
                 if (err != null) {
-                    status.setTextColor(Color.parseColor("#FF453A"));
+                    status.setTextColor(Style.DANGER);
                     status.setText(err);
                     return;
                 }
@@ -190,7 +190,7 @@ public final class OtaDialog {
                 new Handler().postDelayed(new Runnable() {
                     @Override public void run() {
                         if (!dialog.isShowing()) return;
-                        status.setTextColor(Color.parseColor("#FF9F0A"));
+                        status.setTextColor(Style.WARN);
                         status.setText("Still not updated. The install may have failed — close and try again.");
                         checkBtn[0].setVisibility(View.VISIBLE);
                     }
@@ -204,7 +204,7 @@ public final class OtaDialog {
         dialog.show();
         if (preInfo != null) {
             latest[0] = preInfo;
-            status.setTextColor(Color.parseColor("#30D158"));
+            status.setTextColor(Style.GOOD);
             status.setText("New version available: " + preInfo.versionName);
             notes.setText(preInfo.changelog);
             updateBtn[0].setVisibility(View.VISIBLE);

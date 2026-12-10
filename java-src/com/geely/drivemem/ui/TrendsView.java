@@ -381,7 +381,7 @@ public class TrendsView extends LinearLayout {
             fullSub.setText("Counting from the first run (" + days + " days ago). Goal: at least every " + interval + " days. "
                 + "If you charged to 100% before, set the date below.");
         }
-        fullHead.setTextColor(due ? Color.parseColor("#FF9F0A") : Color.parseColor("#30D158"));
+        fullHead.setTextColor(due ? Style.WARN : Style.GOOD);
         fullBtns.removeAllViews();
         fullBtns.addView(Style.cardButton(c, "Goal: every " + interval + " days  →  " + (interval == 30 ? "15" : "30"), false, new Runnable() {
             @Override public void run() {

@@ -145,9 +145,7 @@
     invoke-static { p0, v3, v6, v4 }, Lcom/geely/drivemem/util/Style;->cardButton(Landroid/content/Context;Ljava/lang/String;ZLjava/lang/Runnable;)Landroid/widget/TextView;
     move-result-object v3
   .line 68
-    const-string v4, "#FF453A"
-    invoke-static { v4 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v4
+    sget v4, Lcom/geely/drivemem/util/Style;->DANGER:I
     invoke-virtual { v3, v4 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 69
     invoke-virtual { v1, v3 }, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
@@ -393,9 +391,7 @@
     invoke-static { v0, v3, v7, v10 }, Lcom/geely/drivemem/util/Style;->cardButton(Landroid/content/Context;Ljava/lang/String;ZLjava/lang/Runnable;)Landroid/widget/TextView;
     move-result-object v3
   .line 167
-    const-string v7, "#FF453A"
-    invoke-static { v7 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v7
+    sget v7, Lcom/geely/drivemem/util/Style;->DANGER:I
     invoke-virtual { v3, v7 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 168
     move-object/from16 v0, v18
@@ -481,9 +477,7 @@
     const/4 v2, 0
     aput-object p1, v9, v2
   .line 207
-    const-string v2, "#30D158"
-    invoke-static { v2 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v2
+    sget v2, Lcom/geely/drivemem/util/Style;->GOOD:I
     invoke-virtual { v4, v2 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 208
     new-instance v2, Ljava/lang/StringBuilder;

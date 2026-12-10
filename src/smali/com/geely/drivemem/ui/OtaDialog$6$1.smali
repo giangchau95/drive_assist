@@ -39,9 +39,7 @@
   .line 193
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$6$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$6;
     iget-object v0, v0, Lcom/geely/drivemem/ui/OtaDialog$6;->val$status:Landroid/widget/TextView;
-    const-string v1, "#FF9F0A"
-    invoke-static { v1 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v1
+    sget v1, Lcom/geely/drivemem/util/Style;->WARN:I
     invoke-virtual { v0, v1 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 194
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$6$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$6;

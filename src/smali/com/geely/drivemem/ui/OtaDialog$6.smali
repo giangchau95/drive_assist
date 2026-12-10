@@ -57,9 +57,7 @@
     if-eqz v0, :L1
   .line 182
     iget-object v1, p0, Lcom/geely/drivemem/ui/OtaDialog$6;->val$status:Landroid/widget/TextView;
-    const-string v2, "#FF453A"
-    invoke-static { v2 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v2
+    sget v2, Lcom/geely/drivemem/util/Style;->DANGER:I
     invoke-virtual { v1, v2 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 183
     iget-object v1, p0, Lcom/geely/drivemem/ui/OtaDialog$6;->val$status:Landroid/widget/TextView;
