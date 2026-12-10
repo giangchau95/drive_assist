@@ -760,9 +760,7 @@
   .line 430
     if-eqz v3, :L17
     const-string v2, "Update"
-    const-string v9, "#FF9F0A"
-    invoke-static { v9 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v9
+    sget v9, Lcom/geely/drivemem/util/Style;->WARN:I
     move-object/from16 v0, p0
     move-object/from16 v1, p1
     invoke-direct { v0, v1, v2, v9 }, Lcom/geely/drivemem/ui/AppsView;->pill(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
@@ -1053,9 +1051,7 @@
   .line 431
     if-eqz v5, :L18
     const-string v2, "Installed"
-    const-string v9, "#30D158"
-    invoke-static { v9 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v9
+    sget v9, Lcom/geely/drivemem/util/Style;->GOOD:I
     move-object/from16 v0, p0
     move-object/from16 v1, p1
     invoke-direct { v0, v1, v2, v9 }, Lcom/geely/drivemem/ui/AppsView;->pill(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
@@ -1127,9 +1123,7 @@
     invoke-virtual { v2, v7 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v2
     if-eqz v2, :L29
-    const-string v2, "#FF9F0A"
-    invoke-static { v2 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v2
+    sget v2, Lcom/geely/drivemem/util/Style;->WARN:I
   :L27
     invoke-virtual { v4, v2 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 474

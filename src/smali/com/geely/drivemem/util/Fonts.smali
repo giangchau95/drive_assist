@@ -80,6 +80,22 @@
   :L2
   .line 81
     if-eqz v1, :L7
+    invoke-virtual { v0 }, Landroid/widget/TextView;->getTextSize()F
+    move-result v1
+    invoke-virtual { v0 }, Landroid/widget/TextView;->getResources()Landroid/content/res/Resources;
+    move-result-object v3
+    invoke-virtual { v3 }, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    move-result-object v3
+    iget v3, v3, Landroid/util/DisplayMetrics;->scaledDensity:F
+    div-float/2addr v1, v3
+    const/high16 v3, 0x41a00000
+    cmpg-float v1, v1, v3
+    sget-object v3, Lcom/geely/drivemem/util/Fonts;->semi:Landroid/graphics/Typeface;
+    if-gez v1, :L8
+    if-eqz v3, :L8
+    move-object v1, v3
+    goto :L3
+  :L8
     sget-object v1, Lcom/geely/drivemem/util/Fonts;->bold:Landroid/graphics/Typeface;
   :L3
     invoke-virtual { v0, v1 }, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V

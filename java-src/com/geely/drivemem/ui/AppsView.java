@@ -427,8 +427,8 @@ public class AppsView extends LinearLayout {
         vv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nc.addView(vv);
         top.addView(nc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView badge = update ? pill(c, "Update", Color.parseColor("#FF9F0A"))
-            : installed ? pill(c, "Installed", Color.parseColor("#30D158"))
+        TextView badge = update ? pill(c, "Update", Style.WARN)
+            : installed ? pill(c, "Installed", Style.GOOD)
             : pill(c, a.hasApk ? "Not installed" : "Not available", Style.TEXT_DIM);
         LinearLayout badgeRow = new LinearLayout(c);
         badgeRow.setGravity(Gravity.END);
@@ -470,7 +470,7 @@ public class AppsView extends LinearLayout {
             TextView lv = new TextView(c);
             lv.setText("error".equals(st) ? msg.get(a.pkg) : "The APK has not been added to the catalog yet.");
             lv.setTextSize(14f);
-            lv.setTextColor("error".equals(st) ? Color.parseColor("#FF9F0A") : Style.TEXT_DIM);
+            lv.setTextColor("error".equals(st) ? Style.WARN : Style.TEXT_DIM);
             lv.setMaxLines(3);
             lv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             lv.setPadding(0, Style.dp(c, 10), 0, 0);

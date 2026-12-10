@@ -1493,9 +1493,7 @@
   .line 384
     iget-object v5, p0, Lcom/geely/drivemem/ui/TrendsView;->fullHead:Landroid/widget/TextView;
     if-eqz v1, :L8
-    const-string v0, "#FF9F0A"
-    invoke-static { v0 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v0
+    sget v0, Lcom/geely/drivemem/util/Style;->WARN:I
   :L3
     invoke-virtual { v5, v0 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 385
@@ -1583,9 +1581,7 @@
     goto/16 :L2
   :L8
   .line 384
-    const-string v0, "#30D158"
-    invoke-static { v0 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v0
+    sget v0, Lcom/geely/drivemem/util/Style;->GOOD:I
     goto/16 :L3
   :L9
   .line 386

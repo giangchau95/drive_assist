@@ -78,7 +78,14 @@ public final class Fonts {
             Typeface cur = tv.getTypeface();
             if (cur != reg && cur != med && cur != semi && cur != bold && cur != Typeface.MONOSPACE) {
                 boolean b = cur != null && cur.isBold();
-                tv.setTypeface(b ? bold : reg);
+                // Bold text under 20sp (section headers, buttons, labels) uses SemiBold so that
+                // only large numbers/titles carry the heaviest weight: clearer hierarchy.
+                Typeface t = reg;
+                if (b) {
+                    float sp = tv.getTextSize() / tv.getResources().getDisplayMetrics().scaledDensity;
+                    t = (sp < 20f && semi != null) ? semi : bold;
+                }
+                tv.setTypeface(t);
             }
         }
         if (v instanceof ViewGroup) {

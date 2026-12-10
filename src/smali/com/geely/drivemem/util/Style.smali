@@ -451,6 +451,10 @@
 
     move-result-object p1
 
+    invoke-static {p1}, Lcom/geely/drivemem/util/Style;->pressable(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+
+    move-result-object p1
+
     invoke-virtual {v0, p1}, Landroid/widget/TextView;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
     const/16 p1, 0x10
@@ -650,6 +654,45 @@
 
     sput-boolean p1, Lcom/geely/drivemem/util/Style;->LIGHT:Z
 
+    if-eqz p1, :cond_sem_dark
+
+    const p1, 0xff248a3d
+
+    sput p1, Lcom/geely/drivemem/util/Style;->GOOD:I
+
+    const p1, 0xffc93400
+
+    sput p1, Lcom/geely/drivemem/util/Style;->WARN:I
+
+    const p1, 0xffd70015
+
+    sput p1, Lcom/geely/drivemem/util/Style;->DANGER:I
+
+    const p1, 0xff8944ab
+
+    sput p1, Lcom/geely/drivemem/util/Style;->PURPLE:I
+
+    goto :goto_sem_done
+
+    :cond_sem_dark
+    const p1, 0xff30d158
+
+    sput p1, Lcom/geely/drivemem/util/Style;->GOOD:I
+
+    const p1, 0xffff9f0a
+
+    sput p1, Lcom/geely/drivemem/util/Style;->WARN:I
+
+    const p1, 0xffff453a
+
+    sput p1, Lcom/geely/drivemem/util/Style;->DANGER:I
+
+    const p1, 0xffbf5af2
+
+    sput p1, Lcom/geely/drivemem/util/Style;->PURPLE:I
+
+    :goto_sem_done
+
     iget-boolean p1, p0, Lcom/geely/drivemem/util/Style$Palette;->followAmbient:Z
 
     sput-boolean p1, Lcom/geely/drivemem/util/Style;->FOLLOW_AMBIENT:Z
@@ -798,6 +841,10 @@
 
     move-result-object p0
 
+    invoke-static {p0}, Lcom/geely/drivemem/util/Style;->pressable(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+
+    move-result-object p0
+
     invoke-virtual {v0, p0}, Landroid/widget/ImageView;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
     if-eqz p1, :cond_0
@@ -943,6 +990,10 @@
 
     .line 536
     invoke-static {p2, p0}, Lcom/geely/drivemem/util/Style;->card(ILandroid/content/Context;)Landroid/graphics/drawable/GradientDrawable;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lcom/geely/drivemem/util/Style;->pressable(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
 
     move-result-object p1
 
@@ -1197,6 +1248,10 @@
 
     .line 555
     invoke-static {p2, p0}, Lcom/geely/drivemem/util/Style;->card(ILandroid/content/Context;)Landroid/graphics/drawable/GradientDrawable;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lcom/geely/drivemem/util/Style;->pressable(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
 
     move-result-object p1
 
@@ -3225,6 +3280,34 @@
 
     :goto_0
     return-object p0
+.end method
+
+.method public static pressable(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+    .locals 3
+
+    sget-boolean v0, Lcom/geely/drivemem/util/Style;->LIGHT:Z
+
+    if-eqz v0, :cond_dark
+
+    const v0, 0x1f000000
+
+    goto :goto_make
+
+    :cond_dark
+    const v0, 0x29ffffff
+
+    :goto_make
+    invoke-static {v0}, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+
+    move-result-object v0
+
+    new-instance v1, Landroid/graphics/drawable/RippleDrawable;
+
+    const/4 v2, 0x0
+
+    invoke-direct {v1, v0, p0, v2}, Landroid/graphics/drawable/RippleDrawable;-><init>(Landroid/content/res/ColorStateList;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;)V
+
+    return-object v1
 .end method
 
 .method public static resolvedLight(Landroid/content/Context;Lcom/geely/drivemem/util/Style$Theme;)Z

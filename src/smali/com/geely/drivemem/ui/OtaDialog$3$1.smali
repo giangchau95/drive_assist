@@ -45,9 +45,7 @@
   .line 143
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$3$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$3;
     iget-object v0, v0, Lcom/geely/drivemem/ui/OtaDialog$3;->val$status:Landroid/widget/TextView;
-    const-string v1, "#FF453A"
-    invoke-static { v1 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v1
+    sget v1, Lcom/geely/drivemem/util/Style;->DANGER:I
     invoke-virtual { v0, v1 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 144
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$3$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$3;
@@ -73,9 +71,7 @@
   .line 149
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$3$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$3;
     iget-object v0, v0, Lcom/geely/drivemem/ui/OtaDialog$3;->val$status:Landroid/widget/TextView;
-    const-string v1, "#30D158"
-    invoke-static { v1 }, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
-    move-result v1
+    sget v1, Lcom/geely/drivemem/util/Style;->GOOD:I
     invoke-virtual { v0, v1 }, Landroid/widget/TextView;->setTextColor(I)V
   .line 150
     iget-object v0, p0, Lcom/geely/drivemem/ui/OtaDialog$3$1;->this$0:Lcom/geely/drivemem/ui/OtaDialog$3;
