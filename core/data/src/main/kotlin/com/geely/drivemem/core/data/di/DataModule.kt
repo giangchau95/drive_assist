@@ -6,6 +6,8 @@ import com.geely.drivemem.core.data.ota.ModeHelperClient
 import com.geely.drivemem.core.data.ota.OtaUpdateRepository
 import com.geely.drivemem.core.data.ota.PackageManagerVersionSource
 import com.geely.drivemem.core.data.ota.UpdateRepository
+import com.geely.drivemem.core.data.trends.DefaultTrendsRepository
+import com.geely.drivemem.core.data.trends.TrendsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -16,5 +18,6 @@ import dagger.hilt.components.SingletonComponent
 internal interface DataModule {
     @Binds fun bindsUpdateRepository(impl: OtaUpdateRepository): UpdateRepository
     @Binds fun bindsModeHelperClient(impl: BroadcastModeHelperClient): ModeHelperClient
+    @Binds fun bindsTrendsRepository(impl: DefaultTrendsRepository): TrendsRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

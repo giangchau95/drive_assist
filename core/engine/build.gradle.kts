@@ -9,6 +9,8 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
     testOptions.unitTests.isIncludeAndroidResources = true
+    // EngineHarness + fakes, shared with the core:data tests.
+    sourceSets.getByName("test").kotlin.srcDir("src/testShared/kotlin")
 }
 
 dependencies {

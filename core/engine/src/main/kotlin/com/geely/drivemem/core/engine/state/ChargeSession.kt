@@ -277,6 +277,7 @@ class ChargeSession @Inject constructor(
                     if (currentSessionRowId <= 0 && isSessionActive) {
                         currentSessionRowId = id
                         persistOpenSession()
+                        publishLive()
                     }
                     bus.publish(COMPLETED, Reading.ok(summary))
                 }
@@ -307,7 +308,7 @@ class ChargeSession @Inject constructor(
 
     private fun publishLive() {
         _live.value = if (isSessionActive) {
-            ChargeLive(socStart, socEnd, startWallMs, whAccum / 1000.0, isCharging)
+            ChargeLive(currentSessionRowId, socStart, socEnd, startWallMs, whAccum / 1000.0, isCharging)
         } else {
             null
         }
