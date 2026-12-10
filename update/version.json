@@ -1,8 +1,8 @@
 {
-  "versionCode": 29916773,
-  "versionName": "1.7.4-29916773",
+  "versionCode": 29948574,
+  "versionName": "1.7.5-29948574",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Charge tab icon is now an EV charging post (instead of a fuel pump)."
+  "changelog": "UI polish: buttons now show touch feedback, status colors are consistent in light and dark mode, and small bold labels use SemiBold."
 }
