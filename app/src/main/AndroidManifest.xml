@@ -18,13 +18,13 @@
         android:name=".DriveMemApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
             android:name=".ui.ComfortActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:launchMode="singleInstance"
             android:taskAffinity="">
             <intent-filter>
@@ -33,6 +33,19 @@
             </intent-filter>
         </activity>
 
-        <!-- util.BootReceiver and services.TelemetryService come with the engine milestone. -->
+        <receiver
+            android:name=".util.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="com.geely.drivemem.WATCHDOG" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".services.TelemetryService"
+            android:exported="false" />
     </application>
 </manifest>
