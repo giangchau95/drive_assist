@@ -27,6 +27,8 @@ data class ChargeSummary(
 
 /** A charge in progress, for the live banner. */
 data class ChargeLive(
+    /** charge_session row once the first stop was committed, else -1. */
+    val rowId: Long,
     val socStart: Int,
     val socEnd: Int,
     val startWallMs: Long,

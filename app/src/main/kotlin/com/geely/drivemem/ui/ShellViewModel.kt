@@ -3,9 +3,12 @@ package com.geely.drivemem.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geely.drivemem.core.data.ota.UpdateRepository
+import com.geely.drivemem.core.data.trends.TrendsRepository
 import com.geely.drivemem.core.model.Appearance
 import com.geely.drivemem.core.model.OtaActionResult
 import com.geely.drivemem.core.model.UpdateInfo
+import com.geely.drivemem.core.model.trends.FullChargeStatus
+import com.geely.drivemem.core.model.trends.MonthSummary
 import com.geely.drivemem.core.prefs.UserPrefs
 import com.geely.drivemem.core.vehicle.VehicleStateRepository
 import com.geely.drivemem.navigation.TopLevelDestination
@@ -27,6 +30,10 @@ data class ShellUiState(
     val helperPrompt: HelperPrompt? = null,
     /** One-shot notice (toast); cleared with [ShellAction.NoticeShown]. */
     val notice: ShellNotice? = null,
+    /** Last month's summary, auto-shown once per month on resume while parked. */
+    val monthSummary: MonthSummary? = null,
+    /** LFP full-charge reminder, shown after the month summary is closed. */
+    val fullChargeReminder: FullChargeStatus? = null,
 )
 
 data class HelperPrompt(val info: UpdateInfo, val error: OtaActionResult.Failed? = null)
@@ -41,6 +48,9 @@ sealed interface ShellAction {
     data object HelperLater : ShellAction
     data object HelperDismiss : ShellAction
     data object NoticeShown : ShellAction
+    data object MonthSummaryClosed : ShellAction
+    data object FullChargeRemindTomorrow : ShellAction
+    data object FullChargeReminderOk : ShellAction
 }
 
 /** State holder for the app shell: rail selection, appearance, auto update check (ComfortActivity logic). */
@@ -49,9 +59,14 @@ class ShellViewModel @Inject constructor(
     private val updates: UpdateRepository,
     private val prefs: UserPrefs,
     private val vehicle: VehicleStateRepository,
+    private val trends: TrendsRepository,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(ShellUiState())
+
+    init {
+        trends.markFirstRun()
+    }
 
     val uiState: StateFlow<ShellUiState> = combine(local, prefs.appearance, updates.latest) { s, appearance, latest ->
         s.copy(appearance = appearance, updateAvailable = latest?.newer == true)
@@ -61,7 +76,10 @@ class ShellViewModel @Inject constructor(
         when (action) {
             is ShellAction.Select -> local.update { it.copy(destination = action.destination) }
             ShellAction.CycleAppearance -> cycleAppearance()
-            ShellAction.Resumed -> autoCheck()
+            ShellAction.Resumed -> {
+                autoCheck()
+                startupDialogs()
+            }
             ShellAction.HelperUpdate -> updateHelper()
             ShellAction.HelperLater -> {
                 updates.snoozeHelperPrompt()
@@ -69,7 +87,42 @@ class ShellViewModel @Inject constructor(
             }
             ShellAction.HelperDismiss -> local.update { it.copy(helperPrompt = null) }
             ShellAction.NoticeShown -> local.update { it.copy(notice = null) }
+            ShellAction.MonthSummaryClosed -> {
+                local.update { it.copy(monthSummary = null) }
+                checkFullChargeReminder()
+            }
+            ShellAction.FullChargeRemindTomorrow -> snoozeFullCharge(DAY_MS)
+            ShellAction.FullChargeReminderOk -> snoozeFullCharge(DAY_MS / 2)
         }
+    }
+
+    private val parked: Boolean get() = vehicle.state.value.parked == true
+
+    /** MonthlySummary.check, then FullChargeReminder.check (ComfortActivity.onResume). Only in Park. */
+    private fun startupDialogs() {
+        val s = local.value
+        if (!parked || s.monthSummary != null || s.fullChargeReminder != null) return
+        viewModelScope.launch {
+            val summary = runCatching { trends.pendingMonthSummary() }.getOrNull()
+            if (summary != null) {
+                local.update { it.copy(monthSummary = summary) }
+            } else {
+                checkFullChargeReminder()
+            }
+        }
+    }
+
+    private fun checkFullChargeReminder() {
+        if (!parked || local.value.fullChargeReminder != null) return
+        viewModelScope.launch {
+            val due = runCatching { trends.fullChargeReminder() }.getOrNull() ?: return@launch
+            local.update { it.copy(fullChargeReminder = due) }
+        }
+    }
+
+    private fun snoozeFullCharge(forMs: Long) {
+        local.update { it.copy(fullChargeReminder = null) }
+        viewModelScope.launch { trends.snoozeFullChargeReminder(forMs) }
     }
 
     private fun cycleAppearance() {
@@ -103,3 +156,5 @@ class ShellViewModel @Inject constructor(
         }
     }
 }
+
+private const val DAY_MS = 86_400_000L

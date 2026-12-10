@@ -40,22 +40,35 @@ class TripSession @Inject constructor(
     private var subscribed = false
     private var wasParked = true
     private var graceTask: Runnable? = null
-    private var startMs = 0L
-    private var startSampleId = -1L
-    private var startOdoKm = -1.0
-    private var startSoc = -1
+    @Volatile private var startMs = 0L
+    @Volatile private var startSampleId = -1L
+    @Volatile private var startOdoKm = -1.0
+    @Volatile private var startSoc = -1
     private var startSocRaw = Double.NaN
     private var currentSocRaw = Double.NaN
     private var currentDriveSegmentStartMs = 0L
     private var drivingDurationMs = 0L
     private var lastAltitude: Double? = null
-    private var ascentM = 0.0
-    private var descentM = 0.0
+    @Volatile private var ascentM = 0.0
+    @Volatile private var descentM = 0.0
 
     @Volatile var isTripActive: Boolean = false
         private set
 
     val isParkGraceScheduled: Boolean get() = graceTask != null
+
+    /** The open trip as the stats screens need it. */
+    data class LiveTrip(
+        val startMs: Long,
+        val startSampleId: Long,
+        val startOdoKm: Double,
+        val startSoc: Int,
+        val ascentM: Double,
+        val descentM: Double,
+    )
+
+    fun liveTrip(): LiveTrip? =
+        if (isTripActive) LiveTrip(startMs, startSampleId, startOdoKm, startSoc, ascentM, descentM) else null
 
     fun start() {
         if (subscribed) return

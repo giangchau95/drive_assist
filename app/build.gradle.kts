@@ -75,6 +75,7 @@ dependencies {
     compileOnly(projects.core.carStubs)
     implementation(projects.core.designsystem)
     implementation(projects.feature.update)
+    implementation(projects.feature.trends)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

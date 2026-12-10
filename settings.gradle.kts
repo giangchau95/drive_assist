@@ -49,3 +49,4 @@ include(":core:designsystem")
 include(":core:testing")
 
 include(":feature:update")
+include(":feature:trends")

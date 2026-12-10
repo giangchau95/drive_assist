@@ -20,6 +20,9 @@ import com.geely.drivemem.R
 import com.geely.drivemem.core.designsystem.component.DaBackground
 import com.geely.drivemem.core.designsystem.component.DaComingSoon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
+import com.geely.drivemem.feature.trends.FullChargeReminderDialog
+import com.geely.drivemem.feature.trends.MonthSummaryDialog
+import com.geely.drivemem.feature.trends.TrendsRoute
 import com.geely.drivemem.feature.update.HelperUpdatePrompt
 import com.geely.drivemem.feature.update.UpdateRoute
 import com.geely.drivemem.navigation.TopLevelDestination
@@ -46,6 +49,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                 Box(Modifier.weight(1f)) {
                     when (state.destination) {
                         TopLevelDestination.Update -> UpdateRoute()
+                        TopLevelDestination.Trends -> TrendsRoute()
                         else -> DaComingSoon(
                             title = stringResource(state.destination.label),
                             message = stringResource(R.string.coming_soon),
@@ -59,6 +63,14 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     onUpdate = { onAction(ShellAction.HelperUpdate) },
                     onLater = { onAction(ShellAction.HelperLater) },
                     onDismiss = { onAction(ShellAction.HelperDismiss) },
+                )
+            }
+            state.monthSummary?.let { MonthSummaryDialog(it, onClose = { onAction(ShellAction.MonthSummaryClosed) }) }
+            state.fullChargeReminder?.let {
+                FullChargeReminderDialog(
+                    status = it,
+                    onRemindTomorrow = { onAction(ShellAction.FullChargeRemindTomorrow) },
+                    onOk = { onAction(ShellAction.FullChargeReminderOk) },
                 )
             }
         }
