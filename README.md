@@ -216,3 +216,12 @@ Script từ chối APK có chứng chỉ khác với bản đã có trong catalo
 
 - Theme mặc định **EX2**: font Onest, màu nhấn xanh, card bo tròn, nền tối thuần đen (không ánh xanh). Các theme cũ (Default, Noturno, Neon) vẫn chọn được trong Settings.
 - Nút ở cuối thanh dock (phía trên nút cập nhật) đổi giao diện theo vòng: **Tự động** (theo hệ thống) → **Sáng** → **Tối**. Chỉ các theme có bảng màu sáng (EX2, Default) đổi được sáng/tối.
+
+## Bản Kotlin + Jetpack Compose (nhánh `next`, đang viết lại)
+
+Project Gradle nằm ở gốc repo, cạnh project smali trong `src/`. Bản smali vẫn là bản xe đang dùng cho tới khi chuyển hẳn.
+
+- Yêu cầu: JDK 17+, Android SDK có `platforms;android-37.1` và `build-tools;36.0.0` (ghi `sdk.dir` vào `local.properties`).
+- Build: `./gradlew assembleRelease -Pvc=<versionCode>` → `app/build/outputs/apk/release/app-release.apk`, ký bằng `keystore/debug.ks`, package `com.geely.drivemem`, versionName `1.8.0-<vc>`.
+- Test: `./gradlew testDebugUnitTest`. Ảnh giao diện: `./gradlew :feature:update:recordRoborazziDebug`.
+- Cấu trúc (MVVM, theo skill `android-development`): `app` (shell, rail trái) → `feature:update` (Screen + ViewModel + UiState) → `core:data` (repository) → `core:network`, `core:prefs`, `core:vehicle`, `core:model`, `core:designsystem`. Convention plugin trong `build-logic/`.

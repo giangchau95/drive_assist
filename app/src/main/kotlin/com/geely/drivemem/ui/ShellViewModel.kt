@@ -1,0 +1,105 @@
+package com.geely.drivemem.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.geely.drivemem.core.data.ota.UpdateRepository
+import com.geely.drivemem.core.model.Appearance
+import com.geely.drivemem.core.model.OtaActionResult
+import com.geely.drivemem.core.model.UpdateInfo
+import com.geely.drivemem.core.prefs.UserPrefs
+import com.geely.drivemem.core.vehicle.VehicleStateRepository
+import com.geely.drivemem.navigation.TopLevelDestination
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ShellUiState(
+    val destination: TopLevelDestination = TopLevelDestination.Daily,
+    val appearance: Appearance = Appearance.Default,
+    /** Green dot on the update button. */
+    val updateAvailable: Boolean = false,
+    val helperPrompt: HelperPrompt? = null,
+    /** One-shot notice (toast); cleared with [ShellAction.NoticeShown]. */
+    val notice: ShellNotice? = null,
+)
+
+data class HelperPrompt(val info: UpdateInfo, val error: OtaActionResult.Failed? = null)
+
+enum class ShellNotice { AppearanceAuto, AppearanceLight, AppearanceDark, HelperUpdating }
+
+sealed interface ShellAction {
+    data class Select(val destination: TopLevelDestination) : ShellAction
+    data object CycleAppearance : ShellAction
+    data object Resumed : ShellAction
+    data object HelperUpdate : ShellAction
+    data object HelperLater : ShellAction
+    data object HelperDismiss : ShellAction
+    data object NoticeShown : ShellAction
+}
+
+/** State holder for the app shell: rail selection, appearance, auto update check (ComfortActivity logic). */
+@HiltViewModel
+class ShellViewModel @Inject constructor(
+    private val updates: UpdateRepository,
+    private val prefs: UserPrefs,
+    private val vehicle: VehicleStateRepository,
+) : ViewModel() {
+
+    private val local = MutableStateFlow(ShellUiState())
+
+    val uiState: StateFlow<ShellUiState> = combine(local, prefs.appearance, updates.latest) { s, appearance, latest ->
+        s.copy(appearance = appearance, updateAvailable = latest?.newer == true)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShellUiState())
+
+    fun onAction(action: ShellAction) {
+        when (action) {
+            is ShellAction.Select -> local.update { it.copy(destination = action.destination) }
+            ShellAction.CycleAppearance -> cycleAppearance()
+            ShellAction.Resumed -> autoCheck()
+            ShellAction.HelperUpdate -> updateHelper()
+            ShellAction.HelperLater -> {
+                updates.snoozeHelperPrompt()
+                local.update { it.copy(helperPrompt = null) }
+            }
+            ShellAction.HelperDismiss -> local.update { it.copy(helperPrompt = null) }
+            ShellAction.NoticeShown -> local.update { it.copy(notice = null) }
+        }
+    }
+
+    private fun cycleAppearance() {
+        val next = uiState.value.appearance.next()
+        prefs.setAppearance(next)
+        val notice = when (next) {
+            Appearance.Auto -> ShellNotice.AppearanceAuto
+            Appearance.Light -> ShellNotice.AppearanceLight
+            Appearance.Dark -> ShellNotice.AppearanceDark
+        }
+        local.update { it.copy(notice = notice) }
+    }
+
+    /** On every resume: at most every 6 h and only in Park, check; prompt for ModeHelper first, else open Update. */
+    private fun autoCheck() {
+        viewModelScope.launch {
+            val check = updates.autoCheckIfDue() ?: return@launch
+            if (updates.helperPromptDue(check)) {
+                local.update { it.copy(helperPrompt = HelperPrompt(check.info)) }
+            } else if (check.newer && vehicle.state.value.parked == true) {
+                local.update { it.copy(destination = TopLevelDestination.Update) }
+            }
+        }
+    }
+
+    private fun updateHelper() {
+        val prompt = local.value.helperPrompt ?: return
+        when (val result = updates.updateHelper(prompt.info)) {
+            is OtaActionResult.Failed -> local.update { it.copy(helperPrompt = prompt.copy(error = result)) }
+            OtaActionResult.Started -> local.update { it.copy(helperPrompt = null, notice = ShellNotice.HelperUpdating) }
+        }
+    }
+}
