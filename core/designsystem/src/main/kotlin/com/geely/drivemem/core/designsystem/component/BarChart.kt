@@ -1,6 +1,7 @@
 package com.geely.drivemem.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -36,6 +38,12 @@ fun DaBarChart(
     height: Dp = 270.dp,
     barColor: Color = DaTheme.colors.accent,
     format: (Double) -> String = { "%.0f".format(it) },
+    /** Bar drawn solid (and its labels strong); the others are faded. Defaults to the last one. */
+    highlightIndex: Int = values.lastIndex,
+    /** When set, tapping a bar reports its index. */
+    onBarClick: ((Int) -> Unit)? = null,
+    /** Show the value above every bar even when they are narrow. */
+    alwaysShowValues: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     val dim = DaTheme.colors.textDim
@@ -48,7 +56,19 @@ fun DaBarChart(
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { contentDescription = if (max > 0) summary else emptyText },
+            .semantics { contentDescription = if (max > 0) summary else emptyText }
+            .then(
+                if (onBarClick == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(values.size) {
+                        detectTapGestures { p ->
+                            val i = (p.x / (size.width.toFloat() / maxOf(1, values.size))).toInt()
+                            if (i in values.indices) onBarClick(i)
+                        }
+                    }
+                },
+            ),
     ) {
         if (values.isEmpty() || max <= 0.0) {
             val m = measurer.measure(emptyText, emptyStyle)
@@ -70,7 +90,7 @@ fun DaBarChart(
         val wide = slot >= 44.dp.toPx()
         val every = maxOf(1, ceil(44.dp.toPx() / slot).toInt())
         values.forEachIndexed { i, v ->
-            val last = i == n - 1
+            val last = i == highlightIndex
             val cx = i * slot + slot / 2f
             var h = (v / max).toFloat() * (bottom - top)
             if (v > 0 && h < 3.dp.toPx()) h = 3.dp.toPx()
@@ -83,7 +103,7 @@ fun DaBarChart(
                 )
             }
             val textColor = if (last) strong else dim
-            if ((wide || last) && v > 0) {
+            if ((wide || last || alwaysShowValues) && v > 0) {
                 val m = measurer.measure(format(v), labelStyle.copy(color = textColor))
                 drawText(m, topLeft = Offset(cx - m.size.width / 2f, bottom - h - 6.dp.toPx() - m.size.height))
             }

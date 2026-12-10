@@ -311,9 +311,11 @@ class StatsRepository @Inject constructor(
                     regen = consumption.totalRegen
                     net = spent - regen
                 }
+                // 1.7.5 passed spent = regen = 0 here for SoC-estimated trips, so they never showed an
+                // efficiency; use the estimated net energy instead.
                 val efficiency = when {
+                    dist > 0.2 && net != 0.0 -> maxOf(0.0, net) * 100.0 / dist
                     source == EnergySource.ESTIMATED -> DrivingConsumption.efficiencyKwh100km(dist, spent, regen)
-                    dist > 0.2 -> maxOf(0.0, net) * 100.0 / dist
                     else -> 0.0
                 }
                 list += DaySession.Drive(

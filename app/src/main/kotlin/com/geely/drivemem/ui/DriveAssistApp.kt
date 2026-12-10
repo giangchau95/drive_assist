@@ -23,6 +23,7 @@ import com.geely.drivemem.core.designsystem.component.DaComingSoon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.feature.charging.ChargingBannerRoute
 import com.geely.drivemem.feature.charging.ChargingRoute
+import com.geely.drivemem.feature.daily.DailyRoute
 import com.geely.drivemem.feature.trends.FullChargeReminderDialog
 import com.geely.drivemem.feature.trends.MonthSummaryDialog
 import com.geely.drivemem.feature.trends.TrendsRoute
@@ -59,6 +60,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                             TopLevelDestination.Update -> UpdateRoute()
                             TopLevelDestination.Trends -> TrendsRoute()
                             TopLevelDestination.Charging -> ChargingRoute()
+                            TopLevelDestination.Daily -> DailyRoute()
                             else -> DaComingSoon(
                                 title = stringResource(state.destination.label),
                                 message = stringResource(R.string.coming_soon),

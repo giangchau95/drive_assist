@@ -10,6 +10,8 @@ import com.geely.drivemem.core.data.trends.DefaultTrendsRepository
 import com.geely.drivemem.core.data.trends.TrendsRepository
 import com.geely.drivemem.core.data.charging.ChargingRepository
 import com.geely.drivemem.core.data.charging.DefaultChargingRepository
+import com.geely.drivemem.core.data.daily.DailyRepository
+import com.geely.drivemem.core.data.daily.DefaultDailyRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -22,5 +24,6 @@ internal interface DataModule {
     @Binds fun bindsModeHelperClient(impl: BroadcastModeHelperClient): ModeHelperClient
     @Binds fun bindsTrendsRepository(impl: DefaultTrendsRepository): TrendsRepository
     @Binds fun bindsChargingRepository(impl: DefaultChargingRepository): ChargingRepository
+    @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }
