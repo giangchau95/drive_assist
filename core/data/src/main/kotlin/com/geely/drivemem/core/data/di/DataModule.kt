@@ -1,5 +1,9 @@
 package com.geely.drivemem.core.data.di
 
+import com.geely.drivemem.core.data.apps.AppsRepository
+import com.geely.drivemem.core.data.apps.BroadcastStoreClient
+import com.geely.drivemem.core.data.apps.DefaultAppsRepository
+import com.geely.drivemem.core.data.apps.StoreClient
 import com.geely.drivemem.core.data.ota.BroadcastModeHelperClient
 import com.geely.drivemem.core.data.ota.InstalledVersionSource
 import com.geely.drivemem.core.data.ota.ModeHelperClient
@@ -24,6 +28,8 @@ internal interface DataModule {
     @Binds fun bindsModeHelperClient(impl: BroadcastModeHelperClient): ModeHelperClient
     @Binds fun bindsTrendsRepository(impl: DefaultTrendsRepository): TrendsRepository
     @Binds fun bindsChargingRepository(impl: DefaultChargingRepository): ChargingRepository
+    @Binds fun bindsAppsRepository(impl: DefaultAppsRepository): AppsRepository
+    @Binds fun bindsStoreClient(impl: BroadcastStoreClient): StoreClient
     @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

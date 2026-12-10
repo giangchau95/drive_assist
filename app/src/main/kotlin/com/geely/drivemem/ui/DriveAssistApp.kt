@@ -15,12 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.geely.drivemem.R
 import com.geely.drivemem.core.designsystem.component.DaBackground
-import com.geely.drivemem.core.designsystem.component.DaComingSoon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
+import com.geely.drivemem.feature.apps.AppsRoute
 import com.geely.drivemem.feature.charging.ChargingBannerRoute
 import com.geely.drivemem.feature.charging.ChargingRoute
 import com.geely.drivemem.feature.daily.DailyRoute
@@ -61,10 +60,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                             TopLevelDestination.Trends -> TrendsRoute()
                             TopLevelDestination.Charging -> ChargingRoute()
                             TopLevelDestination.Daily -> DailyRoute()
-                            else -> DaComingSoon(
-                                title = stringResource(state.destination.label),
-                                message = stringResource(R.string.coming_soon),
-                            )
+                            TopLevelDestination.Apps -> AppsRoute()
                         }
                     }
                 }

@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.prefs)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.turbine)

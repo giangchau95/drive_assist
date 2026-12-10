@@ -12,6 +12,15 @@ object ModeHelperContract {
     const val ACTION_UNINSTALL_ALL = "com.geely.modehelper.UNINSTALL_ALL"
     const val EXTRA_URL = "url"
 
+    /** Apps tab (AppsView): install/uninstall one catalog package, progress comes back as STORE_STATUS. */
+    const val ACTION_INSTALL_APP = "com.geely.modehelper.INSTALL_APP"
+    const val ACTION_UNINSTALL_APP = "com.geely.modehelper.UNINSTALL_APP"
+    const val ACTION_STORE_STATUS = "com.geely.modehelper.STORE_STATUS"
+    const val EXTRA_PKG = "pkg"
+
+    /** First ModeHelper-lite build with the store receivers. */
+    const val MIN_VC_STORE = 29_911_176L
+
     /** First ModeHelper-lite build that understands UNINSTALL_ALL. */
     const val MIN_VC_UNINSTALL_ALL = 29_877_584L
 }
