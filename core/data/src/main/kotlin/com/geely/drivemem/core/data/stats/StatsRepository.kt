@@ -311,9 +311,11 @@ class StatsRepository @Inject constructor(
                     regen = consumption.totalRegen
                     net = spent - regen
                 }
+                // 1.7.5 passed spent = regen = 0 here for SoC-estimated trips, so they never showed an
+                // efficiency; use the estimated net energy instead.
                 val efficiency = when {
+                    dist > 0.2 && net != 0.0 -> maxOf(0.0, net) * 100.0 / dist
                     source == EnergySource.ESTIMATED -> DrivingConsumption.efficiencyKwh100km(dist, spent, regen)
-                    dist > 0.2 -> maxOf(0.0, net) * 100.0 / dist
                     else -> 0.0
                 }
                 list += DaySession.Drive(
@@ -451,7 +453,8 @@ class StatsRepository @Inject constructor(
     /** Per day for the last [days] days: driving energy and AC / DC charged (sessions split across midnight). */
     fun energyBalance(sessions: List<ChargeSummary>, days: Int): List<DayEnergyBalance> {
         val cal = Calendar.getInstance()
-        cal.timeInMillis = clock.wallMs() - days * DAY_MS
+        // Ends with today (1.7.5 stopped at yesterday, so a charge from today never showed).
+        cal.timeInMillis = clock.wallMs() - (days - 1) * DAY_MS
         cal.set(Calendar.HOUR_OF_DAY, 0)
         cal.set(Calendar.MINUTE, 0)
         cal.set(Calendar.SECOND, 0)
@@ -515,8 +518,34 @@ class StatsRepository @Inject constructor(
         return km.entries.toList().takeLast(count).map { (d, v) -> DayItem(d, StatsDates.shortLabel(d), v) }
     }
 
-    /** Km driven in the last [days] days (OdoStats.kmSince in the smali build). */
-    fun kmSince(days: Int): Double = recentDays(days).sumOf { it.km }
+    /**
+     * Km driven in the last [days] days (OdoStats.kmSince): first odometer of each day from daily_stat
+     * and recent telemetry, plus the live odometer so today counts too.
+     */
+    fun kmSince(days: Int): Double {
+        val readings = mutableListOf<Pair<String, Double>>()
+        val lastFrozenEnd = db.rawQuery("SELECT MAX(date) FROM daily_stat", null).use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) StatsDates.bounds(c.getString(0)).second else 0L
+        }
+        db.rawQuery(
+            "SELECT date, first_odo_km AS odo_km FROM daily_stat UNION ALL SELECT grp.day AS date, ts.odo_km FROM " +
+                "telemetry_sample ts JOIN (SELECT date(ts_ms/1000,'unixepoch','localtime') AS day, MIN(id) AS first_id       " +
+                "FROM telemetry_sample WHERE odo_km > 0 AND ts_ms >= ? GROUP BY day) grp ON ts.id = grp.first_id ORDER BY date ASC",
+            arrayOf(lastFrozenEnd.toString()),
+        ).use { c -> while (c.moveToNext()) readings += c.getString(0) to c.getDouble(1) }
+        actor.get(CarActor.ODOMETER).number()?.toDouble()?.let { odo ->
+            if (readings.isEmpty() || odo > readings.last().second) readings += today() to odo
+        }
+        if (readings.size < 2) return 0.0
+        val cutoff = clock.wallMs() - days * DAY_MS
+        var base = readings.first()
+        for (r in readings) {
+            val dayMs = runCatching { StatsDates.dayFormat().parse(r.first)!!.time }.getOrDefault(-1L)
+            if (dayMs < 0 || dayMs >= cutoff) break
+            base = r
+        }
+        return maxOf(0.0, readings.last().second - base.second)
+    }
 
     // ---------------------------------------------------------------- helpers
 

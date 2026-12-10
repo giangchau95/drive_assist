@@ -50,3 +50,5 @@ include(":core:testing")
 
 include(":feature:update")
 include(":feature:trends")
+include(":feature:charging")
+include(":feature:daily")

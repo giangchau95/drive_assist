@@ -24,6 +24,8 @@ data class DaColors(
     val good: Color,
     val warn: Color,
     val danger: Color,
+    /** Regeneration in the energy balance chart. */
+    val purple: Color,
 )
 
 val Ex2Dark = DaColors(
@@ -42,6 +44,7 @@ val Ex2Dark = DaColors(
     good = Color(0xFF30D158),
     warn = Color(0xFFFF9F0A),
     danger = Color(0xFFFF453A),
+    purple = Color(0xFFBF5AF2),
 )
 
 val Ex2Light = DaColors(
@@ -60,4 +63,5 @@ val Ex2Light = DaColors(
     good = Color(0xFF248A3D),
     warn = Color(0xFFC93400),
     danger = Color(0xFFD70015),
+    purple = Color(0xFF8944AB),
 )
