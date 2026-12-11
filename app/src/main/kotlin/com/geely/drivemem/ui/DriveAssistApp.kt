@@ -1,5 +1,6 @@
 package com.geely.drivemem.ui
 
+import com.geely.drivemem.ui.demo.DemoOverlay
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,6 +43,24 @@ import com.geely.drivemem.navigation.TopLevelDestination
 /** App shell: rail on the left, the selected tab on the right (ComfortActivity layout). */
 @Composable
 fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
+    // Laid out for a 1800 x 1080 dp landscape screen; any other screen (an emulator, another
+    // display density) gets the same layout scaled to fit, so no card is squeezed or clipped.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val scale = minOf(maxWidth.value / DESIGN_WIDTH_DP, maxHeight.value / DESIGN_HEIGHT_DP).coerceIn(0.4f, 1.15f)
+        val base = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, base.fontScale),
+        ) {
+            ScaledApp(state, onAction)
+        }
+    }
+}
+
+private const val DESIGN_WIDTH_DP = 1800f
+private const val DESIGN_HEIGHT_DP = 1080f
+
+@Composable
+private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
     DaTheme(appearance = state.appearance) {
         DaBackground {
             Row(
@@ -86,6 +105,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     }
                 }
             }
+            if (com.geely.drivemem.BuildConfig.DEMO) DemoOverlay()
             state.helperPrompt?.let { prompt ->
                 HelperUpdatePrompt(
                     error = prompt.error,

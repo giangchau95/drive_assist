@@ -35,18 +35,24 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("drivemem")
-            // -Ppreview: installs next to the live app (own package, own data) for safe testing on the car.
-            if (findProperty("preview") != null) {
-                applicationIdSuffix = ".preview"
-                versionNameSuffix = "-preview"
-                manifestPlaceholders["appLabel"] = "Drive Assist Preview"
-            }
+            buildConfigField("boolean", "DEMO", "false")
         }
         release {
+            buildConfigField("boolean", "DEMO", "false")
             signingConfig = signingConfigs.getByName("drivemem")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // assemblePreview: optimised like release (smooth on an emulator), installs next to the
+        // live app (own package and data), and simulates the car, history and weather (DEMO).
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "Drive Assist Preview"
+            buildConfigField("boolean", "DEMO", "true")
         }
     }
 
@@ -71,6 +77,7 @@ dependencies {
     implementation(projects.core.prefs)
     implementation(projects.core.vehicle)
     implementation(projects.core.engine)
+    implementation(projects.core.database)
     // Lets R8 see android.car as a library (it is on the car's boot classpath, not in the APK).
     compileOnly(projects.core.carStubs)
     implementation(projects.core.designsystem)

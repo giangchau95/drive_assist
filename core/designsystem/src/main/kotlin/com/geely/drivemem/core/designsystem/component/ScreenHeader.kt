@@ -1,6 +1,7 @@
 package com.geely.drivemem.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -73,7 +77,8 @@ fun <T> DaSegmented(
         modifier
             .height(DaTheme.spacing.touchTarget)
             .clip(DaTheme.shapes.control)
-            .background(colors.cardHigh)
+            .background(colors.tile)
+            .border(DaTheme.shapes.strokeWidth, colors.stroke, DaTheme.shapes.control)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -97,5 +102,35 @@ fun <T> DaSegmented(
                 Text(label(option), style = DaTheme.typography.label, color = if (on) colors.onAccent else colors.text)
             }
         }
+    }
+}
+
+/**
+ * Card heading in the GeelyOS style: a short accent bar, then the title in strong text,
+ * with optional trailing content (a value or a link) on the right.
+ */
+@Composable
+fun DaCardTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    val colors = DaTheme.colors
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .padding(end = 10.dp)
+                .width(4.dp)
+                .height(20.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(colors.accent),
+        )
+        Text(
+            text,
+            style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold),
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
     }
 }

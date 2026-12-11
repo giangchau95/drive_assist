@@ -42,6 +42,8 @@ data class DayWeather(
     val tempMinC: Double?,
     val precipitationMm: Double?,
     val windMaxKmh: Double?,
+    /** Highest chance of rain that day, 0–100 (forecast days only). */
+    val rainChancePct: Int? = null,
 ) {
     val tempRange: String?
         get() = if (tempMinC != null && tempMaxC != null) "%.0f–%.0f°C".format(java.util.Locale.US, tempMinC, tempMaxC) else null
@@ -61,7 +63,22 @@ data class CurrentWeather(
     val windKmh: Double?,
     val isDay: Boolean,
     val fetchedAtMs: Long,
+    val feelsLikeC: Double? = null,
+    val humidityPct: Int? = null,
+    val uvIndex: Double? = null,
 )
+
+/** One hour of forecast; [time] is local "yyyy-MM-ddTHH:mm" in the weather's time zone. */
+data class HourWeather(
+    val time: String,
+    val condition: WeatherCondition,
+    val tempC: Double?,
+    val isDay: Boolean,
+    val rainChancePct: Int?,
+) {
+    /** "07:00". */
+    val clock: String get() = time.substringAfter('T', time).take(5)
+}
 
 /** Which time zone the weather days are counted in. */
 enum class WeatherTimeZoneMode(val label: String) {
@@ -98,4 +115,10 @@ data class WeatherSnapshot(
     /** Where the location came from: "gps", "ip" or null when unknown. */
     val source: String?,
     val timeZone: WeatherTimeZone? = null,
+    /** The next hours, starting with the current one. */
+    val hours: List<HourWeather> = emptyList(),
+    /** City-level place name ("Ho Chi Minh City, Ho Chi Minh") when known. */
+    val place: String? = null,
+    /** When the last successful fetch happened (0 = never). */
+    val fetchedAtMs: Long = 0,
 )

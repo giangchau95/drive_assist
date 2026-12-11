@@ -110,9 +110,8 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
 }
 
 @Composable
-private fun CardLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim, modifier = modifier)
-}
+private fun CardLabel(text: String, modifier: Modifier = Modifier) =
+    com.geely.drivemem.core.designsystem.component.DaCardTitle(text, modifier)
 
 @Composable
 private fun KpiCard(o: ChargingOverview?, modifier: Modifier = Modifier) {

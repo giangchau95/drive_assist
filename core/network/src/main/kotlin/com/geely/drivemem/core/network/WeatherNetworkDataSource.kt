@@ -49,15 +49,19 @@ internal class HttpWeatherNetworkDataSource @Inject constructor(
 }
 
 object WeatherEndpoints {
+    /** Hourly tiles in the weather panel: now plus the next 7 hours. */
+    const val HOURS = 8
+
     const val IP_GEO = "https://get.geojs.io/v1/ip/geo.json"
 
     /** Position rounded to 0.01° (about 1 km): enough for weather, less precise than the fix. */
     fun forecastUrl(lat: Double, lon: Double, pastDays: Int, timeZone: String = "auto"): String = String.format(
         Locale.US,
         "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
-            "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max" +
-            "&timezone=%s&past_days=%d&forecast_days=2",
+            "&current=temperature_2m,weather_code,wind_speed_10m,is_day,apparent_temperature,relative_humidity_2m,uv_index" +
+            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability&forecast_hours=$HOURS" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,precipitation_probability_max" +
+            "&timezone=%s&past_days=%d&forecast_days=7",
         lat, lon, java.net.URLEncoder.encode(timeZone, "UTF-8"), pastDays.coerceIn(0, 92),
     )
 }

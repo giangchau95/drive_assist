@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geely.drivemem.core.data.dashboard.DashboardRepository
 import com.geely.drivemem.core.data.weather.WeatherRepository
+import com.geely.drivemem.core.data.home.ShortcutsRepository
+import com.geely.drivemem.core.data.home.VolumeRepository
+import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -21,6 +24,8 @@ import javax.inject.Inject
 class DashboardViewModel @Inject constructor(
     private val repository: DashboardRepository,
     private val weather: WeatherRepository,
+    private val volumeRepository: VolumeRepository,
+    private val shortcuts: ShortcutsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -30,12 +35,18 @@ class DashboardViewModel @Inject constructor(
     val live: StateFlow<LiveCar> = repository.live()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveCar())
 
+    /** Media volume, kept in sync while the Home tab is on screen. */
+    val volume: StateFlow<VolumeState> = volumeRepository.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VolumeState())
+
     private var loadJob: Job? = null
+    private var volumeJob: Job? = null
 
     init {
         load()
         viewModelScope.launch { repository.updates.collect { load() } }
         viewModelScope.launch { weather.snapshot.collect { w -> _uiState.update { it.copy(weather = w) } } }
+        viewModelScope.launch { shortcuts.pinned.collect { p -> _uiState.update { it.copy(pinnedApps = p) } } }
         refreshWeather()
     }
 
@@ -48,6 +59,31 @@ class DashboardViewModel @Inject constructor(
             DashboardAction.OpenInspector, DashboardAction.OpenSystemDateSettings -> Unit // handled by the route
             DashboardAction.OpenTimeZone -> _uiState.update { it.copy(timeZoneDialog = true) }
             DashboardAction.CloseTimeZone -> _uiState.update { it.copy(timeZoneDialog = false) }
+            DashboardAction.OpenWeather -> {
+                _uiState.update { it.copy(weatherPanel = true) }
+                refreshWeather()
+            }
+            DashboardAction.CloseWeather -> _uiState.update { it.copy(weatherPanel = false) }
+            is DashboardAction.SetVolume -> setVolume(action.level)
+            is DashboardAction.StepVolume -> setVolume(volume.value.level + action.delta)
+            is DashboardAction.LaunchApp -> shortcuts.launch(action.packageName)
+            DashboardAction.OpenAppPicker -> viewModelScope.launch {
+                val apps = runCatching { shortcuts.launchable() }.getOrDefault(emptyList())
+                _uiState.update { it.copy(appPicker = apps) }
+            }
+            DashboardAction.CloseAppPicker -> _uiState.update { it.copy(appPicker = null) }
+            is DashboardAction.TogglePin -> {
+                val now = shortcuts.pinned.value.map { it.packageName }
+                shortcuts.setPinned(if (action.packageName in now) now - action.packageName else now + action.packageName)
+            }
+            DashboardAction.RefreshWeather -> {
+                if (_uiState.value.weatherRefreshing) return
+                _uiState.update { it.copy(weatherRefreshing = true) }
+                viewModelScope.launch {
+                    runCatching { weather.refresh() }
+                    _uiState.update { it.copy(weatherRefreshing = false) }
+                }
+            }
             is DashboardAction.SetTimeZone -> viewModelScope.launch {
                 runCatching { weather.setTimeZone(action.mode, action.manualId) }
             }
@@ -61,6 +97,14 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update { it.copy(summary = s, today = s.today.date) }
             }
         }
+    }
+
+    /** Latest value wins: a slider drag sends many, only the last one needs to land. */
+    private fun setVolume(level: Int) {
+        val max = volume.value.max
+        val target = if (max > 0) level.coerceIn(0, max) else level.coerceAtLeast(0)
+        volumeJob?.cancel()
+        volumeJob = viewModelScope.launch { runCatching { volumeRepository.set(target) } }
     }
 
     private fun refreshWeather() {

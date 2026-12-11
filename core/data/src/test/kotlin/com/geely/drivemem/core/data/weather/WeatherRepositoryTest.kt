@@ -20,12 +20,14 @@ class WeatherRepositoryTest {
         val zones = mutableListOf<String>()
         var ipZone: String? = "Asia/Ho_Chi_Minh"
         var ipCalls = 0
+        var place: String? = null
+        var hours = emptyList<com.geely.drivemem.core.model.weather.HourWeather>()
         var fail = false
         var days = listOf(day("2026-12-10", WeatherCondition.Rain), day("2026-12-11", WeatherCondition.Clear))
 
         override suspend fun ipLocation(): WeatherParser.IpGeo {
             ipCalls++
-            return WeatherParser.IpGeo(21.03, 105.85, ipZone)
+            return WeatherParser.IpGeo(21.03, 105.85, ipZone, place)
         }
 
         override suspend fun forecast(lat: Double, lon: Double, pastDays: Int, timeZone: String): WeatherParser.Forecast {
@@ -33,7 +35,7 @@ class WeatherRepositoryTest {
             forecasts += Triple(lat, lon, pastDays)
             zones += timeZone
             val resolved = if (timeZone == "auto") "Asia/Ho_Chi_Minh" else timeZone
-            return WeatherParser.Forecast(CurrentWeather(WeatherCondition.Clear, 30.0, 5.0, true, 0), days, resolved)
+            return WeatherParser.Forecast(CurrentWeather(WeatherCondition.Clear, 30.0, 5.0, true, 0, humidityPct = 60), days, resolved, hours)
         }
     }
 
@@ -77,6 +79,21 @@ class WeatherRepositoryTest {
         assertEquals(Triple(10.8, 106.7, 7), network.forecasts.last())
         assertEquals("gps", s2.source)
         assertEquals(1, network.ipCalls)
+    }
+
+    @Test
+    fun `panel data survives a restart and refresh fetches right away`() = runTest {
+        network.place = "Hanoi, Hanoi"
+        network.hours = listOf(com.geely.drivemem.core.model.weather.HourWeather("2026-12-11T07:00", WeatherCondition.Rain, 24.0, true, 70))
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        repo.refreshIfStale()
+        repo.refresh()
+        assertEquals(2, network.forecasts.size)
+        val s = repo(StandardTestDispatcher(testScheduler)).also { network.fail = true }.refreshIfStale()
+        assertEquals("Hanoi, Hanoi", s.place)
+        assertEquals(70, s.hours.single().rainChancePct)
+        assertEquals(60, s.current!!.humidityPct)
+        assertEquals(now, s.fetchedAtMs)
     }
 
     @Test

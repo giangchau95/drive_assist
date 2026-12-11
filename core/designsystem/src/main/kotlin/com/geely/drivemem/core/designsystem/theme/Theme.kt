@@ -15,8 +15,8 @@ import com.geely.drivemem.core.model.Appearance
 
 @Immutable
 data class DaShapes(
-    val cardRadius: Dp = 20.dp,
-    val controlRadius: Dp = 16.dp,
+    val cardRadius: Dp = 14.dp,
+    val controlRadius: Dp = 10.dp,
     val strokeWidth: Dp = 1.dp,
 ) {
     val card get() = RoundedCornerShape(cardRadius)

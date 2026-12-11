@@ -2,6 +2,7 @@ package com.geely.drivemem.feature.dashboard
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.foundation.layout.fillMaxSize
 import com.geely.drivemem.core.designsystem.component.DaBackground
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.Appearance
@@ -23,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.Calendar
+
 
 /** Record: ./gradlew :feature:dashboard:recordRoborazziDebug */
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +103,56 @@ class DashboardScreenScreenshotTest {
         live,
         DashboardUiState(summary, wrongZone, "2026-12-11", timeZoneDialog = true),
     )
+
+    /** 15:20 in Ho Chi Minh City, the zone the panel fixture's weather days are in. */
+    private val panelNow = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh")).apply { set(2026, Calendar.DECEMBER, 11, 15, 20, 0) }.timeInMillis
+
+    /** A week ahead with hourly tiles, as open-meteo returns it after this change. */
+    private val forecast = weather.copy(
+        current = CurrentWeather(WeatherCondition.PartlyCloudy, 31.0, 5.0, true, now, feelsLikeC = 35.0, humidityPct = 63, uvIndex = 6.0),
+        days = weather.days + (11..17).associate { d ->
+            val date = "2026-12-%02d".format(d)
+            val c = listOf(WeatherCondition.PartlyCloudy, WeatherCondition.Rain, WeatherCondition.Cloudy, WeatherCondition.Thunderstorm, WeatherCondition.Rain, WeatherCondition.Clear, WeatherCondition.Drizzle)[d - 11]
+            date to DayWeather(date, c, listOf(36.0, 35.0, 35.0, 34.0, 34.0, 35.0, 34.0)[d - 11], listOf(27.0, 27.0, 26.0, 25.0, 25.0, 25.0, 25.0)[d - 11], 3.0, 12.0, listOf(84, 63, 96, 98, 39, 0, 27)[d - 11])
+        },
+        hours = (15..22).map { h ->
+            com.geely.drivemem.core.model.weather.HourWeather(
+                "2026-12-11T%02d:00".format(h),
+                if (h < 18) WeatherCondition.PartlyCloudy else if (h < 20) WeatherCondition.Rain else WeatherCondition.Cloudy,
+                listOf(33.0, 32.0, 31.0, 29.0, 28.0, 28.0, 27.0, 27.0)[h - 15],
+                h < 18,
+                null,
+            )
+        },
+        place = "Ho Chi Minh City, Ho Chi Minh",
+        fetchedAtMs = panelNow - 7 * 60_000L,
+    )
+
+    private fun panelShot(name: String, appearance: Appearance, refreshing: Boolean = false) {
+        compose.setContent {
+            DaTheme(appearance) {
+                DaBackground {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize(),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        WeatherPanelContent(
+                            WeatherPanelModel.from(forecast, panelNow, java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh")),
+                            refreshing,
+                            {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    @Test
+    fun weatherPanelDark() = panelShot("weather_panel_dark", Appearance.Dark)
+
+    @Test
+    fun weatherPanelLight() = panelShot("weather_panel_light", Appearance.Light)
 
     @Test
     fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState())

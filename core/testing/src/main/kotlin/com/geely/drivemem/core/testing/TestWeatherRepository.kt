@@ -22,6 +22,13 @@ class TestWeatherRepository(initial: WeatherSnapshot = WeatherSnapshot(null, emp
         return state.value
     }
 
+    var forcedRefreshCalls = 0
+
+    override suspend fun refresh(): WeatherSnapshot {
+        forcedRefreshCalls++
+        return state.value
+    }
+
     override suspend fun refreshIfStale(): WeatherSnapshot {
         refreshCalls++
         return state.value
