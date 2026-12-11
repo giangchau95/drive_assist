@@ -175,8 +175,10 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
             value = shown,
             onValueChange = {
                 dragging = it
+                // Only whole steps reach the car; the view model drops repeats.
                 onAction(DashboardAction.SetVolume(Math.round(it)))
             },
+            // On release the thumb settles on the step that was sent (shown until the car confirms).
             onValueChangeFinished = { dragging = null },
             valueRange = 0f..max.toFloat(),
             enabled = volume.available,

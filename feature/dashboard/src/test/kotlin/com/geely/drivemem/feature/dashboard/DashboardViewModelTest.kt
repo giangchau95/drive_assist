@@ -7,6 +7,7 @@ import com.geely.drivemem.core.testing.TestWeatherRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -76,6 +77,15 @@ class DashboardViewModelTest {
         runCurrent()
         assertEquals(13, vm.volume.value.level)
         vm.onAction(DashboardAction.SetVolume(99))
+        runCurrent()
+        // Writes are spaced 80 ms apart; the shown level moves at once.
+        assertEquals(30, vm.volume.value.level)
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(listOf(13, 30), volume.writes)
+        // Repeating the level asked for writes nothing more.
+        vm.onAction(DashboardAction.SetVolume(30))
+        advanceTimeBy(100)
         runCurrent()
         assertEquals(listOf(13, 30), volume.writes)
         job.cancel()
