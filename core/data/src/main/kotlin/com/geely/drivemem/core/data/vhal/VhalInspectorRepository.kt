@@ -99,7 +99,8 @@ object VhalNames {
         0x11200E00 to "HEADLIGHTS_STATE",
         0x11400E01 to "HIGH_BEAM_LIGHTS_STATE",
         0x11400F02 to "DISTANCE_DISPLAY_UNITS",
-        0x11410A00 to "TIRE_PRESSURE",
+        0x17600309 to "TIRE_PRESSURE",
+        0x1760030A to "CRITICALLY_LOW_TIRE_PRESSURE",
     )
 
     /** Ids the Drive Assist engine reads (PropIds), named after what they mean. */
@@ -116,6 +117,7 @@ object VhalNames {
         com.geely.drivemem.core.engine.car.PropIds.PLUG_CONNECTED to "DA: plug connected",
         com.geely.drivemem.core.engine.car.PropIds.PARK_MODE to "DA: park mode",
         com.geely.drivemem.core.engine.car.PropIds.AC_AMBIENT_TEMP to "DA: outside temp (raw)",
+        com.geely.drivemem.core.engine.car.PropIds.TIRE_TEMPERATURE to "DA: tyre temp (placeholder id)",
     )
 
     fun name(id: Int): String? = names[id] ?: engine[id]

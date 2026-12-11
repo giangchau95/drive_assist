@@ -22,6 +22,8 @@ import java.util.Locale
  * Extras (any type: --es, --ei, --ef, --ez all work):
  *   gear P|R|N|D · speed km/h · soc % · range km · odo km · ac on|off · outside °C
  *   charge off|ac|dc · chargeKw kW · volts 12V battery (0 hides it, "auto" = simulated)
+ *   tire bar|kPa (all wheels) · tireFL/tireFR/tireRL/tireRR one wheel · tireTemp °C (all)
+ *   tires off (car without TPMS) | on (back to 2.5 bar)
  *   prop <id> + value <number|true|false> · dump (prints every value)
  */
 internal class DemoAdbControl(private val car: DemoCarPropertySource) : BroadcastReceiver() {
@@ -82,6 +84,17 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
             DemoMode.supplyVolts = if (v.equals("auto", true)) null else v.toDoubleOrNull()
             done += "volts=$v"
         }
+        x.get("tires")?.toString()?.lowercase(Locale.US)?.let { v ->
+            when (v) {
+                "off", "0", "false", "none" -> car.clearTires()
+                "on", "1", "true", "reset" -> { car.setTirePressure(null, 250f); car.setTireTemp(null, 28f) }
+                else -> { errors += "tires=$v?"; return@let }
+            }
+            done += "tires=$v"
+        }
+        num("tire")?.let { car.setTirePressure(null, kpa(it)); done += "tire=$it" }
+        TIRE_EXTRAS.forEach { (key, area) -> num(key)?.let { car.setTirePressure(area, kpa(it)); done += "$key=$it" } }
+        num("tireTemp")?.let { car.setTireTemp(null, it); done += "tireTemp=$it" }
         x.get("prop")?.toString()?.toIntOrNull()?.let { id ->
             val raw = x.get("value")?.toString()
             val value: Any? = when {
@@ -100,8 +113,9 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
 
         val state = String.format(
             Locale.US,
-            "gear=%s speed=%.0f soc=%.0f charge=%s ac=%s odo=%.1f",
+            "gear=%s speed=%.0f soc=%.0f charge=%s ac=%s odo=%.1f tires=%s",
             gearName(car.gear), car.speed, car.soc, car.chargeMode, if (car.acOn) "on" else "off", car.odometer,
+            DemoCarPropertySource.TIRE_AREAS.joinToString("/") { a -> car.tirePressure(a)?.let { String.format(Locale.US, "%.0f", it) } ?: "-" },
         )
         val text = buildString {
             append(if (done.isEmpty() && errors.isEmpty()) "no change" else done.joinToString(" "))
@@ -125,7 +139,11 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
         else -> g.toString()
     }
 
+    /** Below 10 the value is read as bar, otherwise as kPa (what VHAL uses). */
+    private fun kpa(v: Float): Float = if (v in 0.01f..10f) v * 100f else v
+
     companion object {
+        private val TIRE_EXTRAS = listOf("tireFL" to 0x1, "tireFR" to 0x2, "tireRL" to 0x4, "tireRR" to 0x8)
         const val ACTION = "com.geely.drivemem.DEMO_CAR"
         private const val TAG = "DA-DemoAdb"
     }

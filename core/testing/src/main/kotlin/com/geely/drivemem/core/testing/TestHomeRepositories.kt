@@ -40,3 +40,22 @@ class TestSupplyVoltageRepository(initial: Double? = 13.9) : com.geely.drivemem.
     val state = MutableStateFlow(initial)
     override fun observe(): Flow<Double?> = state
 }
+
+class TestTpmsRepository(initial: List<com.geely.drivemem.core.model.home.TireReading>? = null) : com.geely.drivemem.core.data.home.TpmsRepository {
+    val state = MutableStateFlow(initial)
+    override fun observe(intervalMs: Long): Flow<List<com.geely.drivemem.core.model.home.TireReading>?> = state
+}
+
+class TestHomeSettingsRepository : com.geely.drivemem.core.data.home.HomeSettingsRepository {
+    private val _tireCare = MutableStateFlow(com.geely.drivemem.core.model.home.TireCareSettings())
+    override val tireCare: StateFlow<com.geely.drivemem.core.model.home.TireCareSettings> = _tireCare
+    override fun setTireCare(value: com.geely.drivemem.core.model.home.TireCareSettings) {
+        _tireCare.value = value
+    }
+
+    private val _layout = MutableStateFlow(com.geely.drivemem.core.model.home.HomeLayout())
+    override val layout: StateFlow<com.geely.drivemem.core.model.home.HomeLayout> = _layout
+    override fun setLayout(value: com.geely.drivemem.core.model.home.HomeLayout) {
+        _layout.value = value
+    }
+}

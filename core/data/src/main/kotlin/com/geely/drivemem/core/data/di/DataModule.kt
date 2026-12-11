@@ -31,6 +31,10 @@ import com.geely.drivemem.core.data.home.ShortcutsRepository
 import com.geely.drivemem.core.data.home.SystemVolumeRepository
 import com.geely.drivemem.core.data.home.BatteryBroadcastVoltageRepository
 import com.geely.drivemem.core.data.home.SupplyVoltageRepository
+import com.geely.drivemem.core.data.home.TpmsRepository
+import com.geely.drivemem.core.data.home.VhalTpmsRepository
+import com.geely.drivemem.core.data.home.HomeSettingsRepository
+import com.geely.drivemem.core.data.home.SharedPreferencesHomeSettingsRepository
 import com.geely.drivemem.core.data.home.VolumeRepository
 import dagger.Binds
 import dagger.Module
@@ -55,6 +59,8 @@ internal interface DataModule {
     @Binds fun bindsVolumeRepository(impl: SystemVolumeRepository): VolumeRepository
 
     @Binds fun bindsSupplyVoltageRepository(impl: BatteryBroadcastVoltageRepository): SupplyVoltageRepository
+    @Binds fun bindsTpmsRepository(impl: VhalTpmsRepository): TpmsRepository
+    @Binds fun bindsHomeSettingsRepository(impl: SharedPreferencesHomeSettingsRepository): HomeSettingsRepository
     @Binds fun bindsShortcutsRepository(impl: PackageManagerShortcutsRepository): ShortcutsRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

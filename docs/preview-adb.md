@@ -37,6 +37,16 @@ adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.prev
 adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ef volts 11.6
 adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es volts auto
 
+# Lốp (TPMS): cả 4 bánh 2.5 bar; số < 10 là bar, còn lại là kPa
+adb shell am broadcast -a $A --ef tire 2.5
+# Lốp trước trái non 1.8 bar (thẻ báo đỏ), sau phải 230 kPa
+adb shell am broadcast -a $A --ef tireFL 1.8 --ef tireRR 230
+# Nhiệt độ lốp 45 °C (cả 4 bánh)
+adb shell am broadcast -a $A --ef tireTemp 45
+# Xe không có TPMS (thẻ chỉ còn nhắc bảo dưỡng) / bật lại
+adb shell am broadcast -a $A --es tires off
+adb shell am broadcast -a $A --es tires on
+
 # Đặt một property bất kỳ theo id (HAL Inspector sẽ thấy)
 adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ei prop 356517121 --es value 5
 
@@ -58,6 +68,10 @@ adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.prev
 | `ac` | `on` `off` | điều hoà |
 | `outside` | °C | nhiệt độ ngoài trời |
 | `volts` | V, `0`, `auto` | ắc quy 12V |
+| `tire` | bar hoặc kPa | cả 4 lốp; < 10 hiểu là bar |
+| `tireFL` `tireFR` `tireRL` `tireRR` | bar hoặc kPa | một lốp; 0 = bánh đó không có số |
+| `tireTemp` | °C | nhiệt độ cả 4 lốp |
+| `tires` | `off` `on` | `off` = xe không có TPMS, `on` = về 2.5 bar |
 | `prop` + `value` | id, số hoặc `true`/`false` | property bất kỳ |
 | `dump` | bất kỳ | in mọi giá trị |
 

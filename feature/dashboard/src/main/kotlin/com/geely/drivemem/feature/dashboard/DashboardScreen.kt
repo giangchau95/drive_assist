@@ -50,6 +50,8 @@ import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.dashboard.LiveCar
+import com.geely.drivemem.core.model.home.HomeCard
+import com.geely.drivemem.core.model.home.TireReading
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.stats.DaySession
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
@@ -68,6 +70,7 @@ fun DashboardRoute(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val volume by viewModel.volume.collectAsStateWithLifecycle()
     val supplyVolts by viewModel.supplyVolts.collectAsStateWithLifecycle()
+    val tires by viewModel.tires.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
@@ -93,6 +96,7 @@ fun DashboardRoute(
         modifier = modifier,
         nowMs = minuteClock(),
         header = HeaderInfo(version, supplyVolts, language, onToggleLanguage),
+        tires = tires,
     )
 }
 
@@ -132,8 +136,8 @@ fun DashboardScreen(
     nowMs: Long,
     volume: VolumeState = VolumeState(),
     header: HeaderInfo = HeaderInfo(),
+    tires: List<TireReading>? = null,
 ) {
-    val lang = LocalAppLanguage.current
     // Fixed to one screen (no scrolling): the three rows share the height by weight.
     Column(modifier.fillMaxSize()) {
         // HAL Inspector is hidden: long-press the wordmark to open it (only needed to read car specs).
@@ -144,35 +148,66 @@ fun DashboardScreen(
             language = header.language,
             onToggleLanguage = header.onToggleLanguage,
             onOpenInspector = { onAction(DashboardAction.OpenInspector) },
+            arranging = uiState.arranging,
+            onToggleArrange = { onAction(DashboardAction.ToggleArrange) },
+            onResetLayout = { onAction(DashboardAction.ResetLayout) },
         )
         // Weather is as wide as one stat card below it (Today); Volume keeps its width; the
-        // Drive & Battery card takes the rest.
+        // Drive & Battery card takes the rest. Both rows can be reordered (arrange mode).
+        val layout = uiState.layout
+        val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1.65f).fillMaxWidth()) {
             val statWidth = (maxWidth - DaBlockGap * 3) / 4
             val volumeWidth = (maxWidth - DaBlockGap * 2) * (0.62f / 3.37f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-                WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, Modifier.width(statWidth).fillMaxHeight())
-                DriveBatteryCard(live, Modifier.weight(1f).fillMaxHeight())
-                VolumeCard(volume, onAction, Modifier.width(volumeWidth).fillMaxHeight())
+                layout.top.forEachIndexed { i, card ->
+                    val slot = when (card) {
+                        HomeCard.Weather -> Modifier.width(statWidth)
+                        HomeCard.Volume -> Modifier.width(volumeWidth)
+                        else -> Modifier.weight(1f)
+                    }.fillMaxHeight()
+                    ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, slot) { m ->
+                        when (card) {
+                            HomeCard.Weather -> WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, m)
+                            HomeCard.Volume -> VolumeCard(volume, onAction, m)
+                            else -> DriveBatteryCard(live, m)
+                        }
+                    }
+                }
             }
         }
         Row(
             Modifier.padding(top = DaBlockGap).weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
-            val s = uiState.summary
-            val today = s?.today
-            StatCard(
-                title = tr("Today", "Hôm nay"),
-                value = DashboardText.km(today?.distanceKm),
-                unit = "km",
-                lines = listOf(
-                    tr("Driving", "Thời gian lái") to (today?.let { DashboardText.duration(it.drivingMinutes) } ?: "—"),
-                    tr("Efficiency", "Tiêu thụ") to (today?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
-                    tr("Trips", "Số chuyến") to (today?.sessions?.count { it is DaySession.Drive }?.toString() ?: "—"),
-                ),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
+            layout.stats.forEachIndexed { i, card ->
+                ArrangeSlot(card, i, layout.stats.size, uiState.arranging, move, Modifier.weight(1f).fillMaxHeight()) { m ->
+                    StatsCard(card, uiState, live, tires, nowMs, onAction, m)
+                }
+            }
+        }
+        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
+    }
+    if (uiState.tireDialog) TireCareDialog(uiState.tireCare, tires, live.odometerKm, nowMs, onAction)
+    if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
+    if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
+    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction) }
+}
+
+/** One card of the stats row. "Last charge" was replaced by the Tyres & service card. */
+@Composable
+private fun StatsCard(
+    card: HomeCard,
+    uiState: DashboardUiState,
+    live: LiveCar,
+    tires: List<TireReading>?,
+    nowMs: Long,
+    onAction: (DashboardAction) -> Unit,
+    modifier: Modifier,
+) {
+    val s = uiState.summary
+    when (card) {
+        HomeCard.Month -> {
             val month = s?.month
             StatCard(
                 title = tr("This month", "Tháng này"),
@@ -183,20 +218,11 @@ fun DashboardScreen(
                     tr("Charged", "Đã sạc") to (month?.let { String.format(Locale.US, "%.0f kWh", it.chargeKwh) } ?: "—"),
                     tr("Charging cost", "Chi phí sạc") to (month?.let { DashboardText.vnd(it.chargeCost) } ?: "—"),
                 ),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = modifier,
             )
-            val last = s?.lastCharge
-            StatCard(
-                title = tr("Last charge", "Lần sạc gần nhất"),
-                value = last?.let { String.format(Locale.US, "+%.1f", it.kwh) } ?: "—",
-                unit = if (last != null) "kWh" else "",
-                lines = listOf(
-                    tr("When", "Lúc") to (last?.let { DashboardText.dateTime(it.startWallMs, lang) } ?: tr("No charge in 30 days", "Không sạc trong 30 ngày")),
-                    tr("Battery", "Pin") to (last?.let { "${it.socStart}% → ${it.socEnd}%" } ?: "—"),
-                    tr("Cost", "Chi phí") to (last?.cost?.let(DashboardText::vnd) ?: tr("Not entered", "Chưa nhập")),
-                ),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
+        }
+        HomeCard.Tires -> TireCareCard(tires, uiState.tireCare, live.odometerKm, nowMs, onAction, modifier)
+        HomeCard.FullCharge -> {
             val full = s?.fullCharge
             StatCard(
                 title = tr("Full charge (LFP)", "Sạc đầy (LFP)"),
@@ -212,14 +238,24 @@ fun DashboardScreen(
                         else -> tr("OK", "Ổn")
                     },
                 ),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = modifier,
             )
         }
-        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
+        else -> {
+            val today = s?.today
+            StatCard(
+                title = tr("Today", "Hôm nay"),
+                value = DashboardText.km(today?.distanceKm),
+                unit = "km",
+                lines = listOf(
+                    tr("Driving", "Thời gian lái") to (today?.let { DashboardText.duration(it.drivingMinutes) } ?: "—"),
+                    tr("Efficiency", "Tiêu thụ") to (today?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
+                    tr("Trips", "Số chuyến") to (today?.sessions?.count { it is DaySession.Drive }?.toString() ?: "—"),
+                ),
+                modifier = modifier,
+            )
+        }
     }
-    if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
-    if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
-    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction) }
 }
 
 @Composable

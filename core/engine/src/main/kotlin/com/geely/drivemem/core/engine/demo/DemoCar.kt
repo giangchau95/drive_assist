@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class DemoCarPropertySource : CarPropertySource {
     private val values = ConcurrentHashMap<Int, Any>()
+
+    /** Per-area values (tyres: one area per wheel), keyed by [areaKey]. Read before [values]. */
+    private val areaValues = ConcurrentHashMap<Long, Any>()
     private val listeners = ConcurrentHashMap<Int, CarPropertySource.PropertyListener>()
 
     init {
@@ -29,7 +32,16 @@ class DemoCarPropertySource : CarPropertySource {
         values[PropIds.AC_AMBIENT_TEMP] = 141 // (141 - 80) / 2 = 30.5 °C
         // A few extra ids so the HAL Inspector has something to list.
         EXTRA.forEach { (id, v) -> values[id] = v }
+        // Tyres: 2.5 bar and about 28 °C each, the front left a little softer.
+        TIRE_AREAS.forEachIndexed { i, area ->
+            areaValues[areaKey(PropIds.TIRE_PRESSURE, area)] = floatArrayOf(240f, 250f, 250f, 248f)[i]
+            areaValues[areaKey(PropIds.TIRE_TEMPERATURE, area)] = floatArrayOf(28f, 29f, 27f, 27f)[i]
+        }
     }
+
+    private fun areaKey(prop: Int, area: Int): Long = (prop.toLong() shl 32) or (area.toLong() and 0xffffffffL)
+
+    private fun value(prop: Int, area: Int): Any? = areaValues[areaKey(prop, area)] ?: values[prop]
 
     @Volatile override var isReady: Boolean = false
         private set
@@ -39,12 +51,14 @@ class DemoCarPropertySource : CarPropertySource {
         return true
     }
 
-    override fun readInt(prop: Int, area: Int): Int? = (values[prop] as? Number)?.toInt() ?: (values[prop] as? Boolean)?.let { if (it) 1 else 0 }
-    override fun readFloat(prop: Int, area: Int): Float? = (values[prop] as? Number)?.toFloat()
-    override fun readBoolean(prop: Int, area: Int): Boolean? = values[prop] as? Boolean ?: (values[prop] as? Number)?.let { it.toInt() != 0 }
+    override fun readInt(prop: Int, area: Int): Int? = value(prop, area).let { v -> (v as? Number)?.toInt() ?: (v as? Boolean)?.let { if (it) 1 else 0 } }
+    override fun readFloat(prop: Int, area: Int): Float? = (value(prop, area) as? Number)?.toFloat()
+    override fun readBoolean(prop: Int, area: Int): Boolean? = value(prop, area).let { v -> v as? Boolean ?: (v as? Number)?.let { it.toInt() != 0 } }
 
-    override fun listAll(): List<RawProperty> = values.entries.sortedBy { it.key }
-        .map { (id, v) -> RawProperty(id, 0, v.javaClass.simpleName, v) }
+    override fun listAll(): List<RawProperty> = (
+        values.entries.map { (id, v) -> RawProperty(id, 0, v.javaClass.simpleName, v) } +
+            areaValues.entries.map { (k, v) -> RawProperty((k shr 32).toInt(), k.toInt(), v.javaClass.simpleName, v) }
+        ).sortedWith(compareBy({ it.id }, { it.areaId }))
 
     override fun watch(prop: Int, listener: CarPropertySource.PropertyListener): Boolean {
         listeners[prop] = listener
@@ -115,6 +129,31 @@ class DemoCarPropertySource : CarPropertySource {
 
     /** Any property id, for testing what the app does with a value (HAL Inspector lists it too). */
     fun setProperty(prop: Int, value: Any) = set(prop, value)
+
+    /**
+     * Tyre pressure in kPa for one wheel area (1 FL, 2 FR, 4 RL, 8 RR), or every wheel when
+     * [area] is null. A value of 0 or less removes it, like a car without TPMS.
+     */
+    fun setTirePressure(area: Int?, kpa: Float) = setTire(PropIds.TIRE_PRESSURE, area, kpa)
+
+    /** Tyre temperature in °C, same rules as [setTirePressure]. */
+    fun setTireTemp(area: Int?, c: Float) = setTire(PropIds.TIRE_TEMPERATURE, area, c, allowZero = true)
+
+    /** Removes every tyre value: the car then looks like one without TPMS. */
+    fun clearTires() {
+        TIRE_AREAS.forEach {
+            areaValues.remove(areaKey(PropIds.TIRE_PRESSURE, it))
+            areaValues.remove(areaKey(PropIds.TIRE_TEMPERATURE, it))
+        }
+    }
+
+    private fun setTire(prop: Int, area: Int?, v: Float, allowZero: Boolean = false) {
+        (area?.let { listOf(it) } ?: TIRE_AREAS).forEach { a ->
+            if (v > 0f || allowZero) areaValues[areaKey(prop, a)] = v else areaValues.remove(areaKey(prop, a))
+        }
+    }
+
+    fun tirePressure(area: Int): Float? = (areaValues[areaKey(PropIds.TIRE_PRESSURE, area)] as? Number)?.toFloat()
 
     val chargeMode: ChargeMode
         get() = when {
@@ -200,6 +239,8 @@ class DemoCarPropertySource : CarPropertySource {
         const val BATTERY_KWH = 39.4
         const val KWH_PER_KM = 0.14
         const val RANGE_PER_PCT = 4f
+        /** VehicleAreaWheel: FL, FR, RL, RR. */
+        val TIRE_AREAS = listOf(0x1, 0x2, 0x4, 0x8)
         private const val KEY_ODO = "car_odo"
         private const val KEY_SOC = "car_soc"
 

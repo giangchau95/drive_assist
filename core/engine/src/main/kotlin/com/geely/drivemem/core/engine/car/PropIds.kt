@@ -15,6 +15,16 @@ object PropIds {
     const val PARK_MODE = 557885463
     const val AC_AMBIENT_TEMP = 557884279
 
+    /** AOSP TIRE_PRESSURE (0x17600309): float kPa, one area per wheel (VehicleAreaWheel). */
+    const val TIRE_PRESSURE = 392168201
+
+    /**
+     * Tyre temperature in °C per wheel. AOSP has no such property and the ECARX id is not known
+     * yet: this is a placeholder in the vendor range (find the real id in HAL Inspector and put it
+     * here). A car without it answers nothing, and the card just leaves temperatures out.
+     */
+    const val TIRE_TEMPERATURE = 0x27600A01
+
     /** Gear value for P. */
     const val GEAR_PARK = 4
 
