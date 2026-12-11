@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Drive Assist</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_inspector">HAL Inspector</string>
     <string name="tab_daily">Daily statistics</string>
     <string name="tab_charging">Charging history</string>
     <string name="tab_trends">Trends</string>

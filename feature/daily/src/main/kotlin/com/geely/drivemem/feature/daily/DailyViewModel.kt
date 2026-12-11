@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geely.drivemem.core.data.charging.ChargingRepository
 import com.geely.drivemem.core.data.daily.DailyRepository
+import com.geely.drivemem.core.data.weather.WeatherRepository
 import com.geely.drivemem.core.model.ChargeSummary
 import com.geely.drivemem.core.model.stats.DayItem
 import com.geely.drivemem.core.model.stats.Granularity
@@ -24,6 +25,7 @@ class DailyViewModel @Inject constructor(
     private val repository: DailyRepository,
     private val charging: ChargingRepository,
     private val vehicle: VehicleStateRepository,
+    private val weather: WeatherRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DailyUiState())
@@ -39,6 +41,8 @@ class DailyViewModel @Inject constructor(
     init {
         reloadDays()
         viewModelScope.launch { repository.updates.collect { onLiveUpdate() } }
+        viewModelScope.launch { weather.snapshot.collect { w -> _uiState.update { it.copy(weather = w.days) } } }
+        viewModelScope.launch { runCatching { weather.refreshIfStale() } }
     }
 
     fun onAction(action: DailyAction) {

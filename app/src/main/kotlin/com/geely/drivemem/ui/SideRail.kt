@@ -1,5 +1,7 @@
 package com.geely.drivemem.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,7 +65,7 @@ fun SideRail(
         Spacer(Modifier.weight(1f))
         TopLevelDestination.railTabs.forEach { tab ->
             RailButton(
-                selected = selected == tab,
+                selected = selected == tab || (tab == TopLevelDestination.Home && selected == TopLevelDestination.Inspector),
                 label = stringResource(tab.label),
                 onClick = { onSelect(tab) },
             ) { tint ->
@@ -94,11 +96,13 @@ private fun RailButton(
 ) {
     val colors = DaTheme.colors
     val shape = DaTheme.shapes.card
+    val bg by animateColorAsState(if (selected) colors.accent.copy(alpha = 0.2f) else Color.Transparent, label = "rail-bg")
+    val tint by animateColorAsState(if (selected) colors.accent else colors.textDim, label = "rail-tint")
     Box(
         modifier = Modifier
             .size(DaTheme.spacing.touchTarget)
             .clip(shape)
-            .background(if (selected) colors.accent.copy(alpha = 0.2f) else Color.Transparent)
+            .background(bg)
             .selectable(
                 selected = selected,
                 role = Role.Tab,
@@ -109,7 +113,7 @@ private fun RailButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        content(if (selected) colors.accent else colors.textDim)
+        content(tint)
     }
 }
 

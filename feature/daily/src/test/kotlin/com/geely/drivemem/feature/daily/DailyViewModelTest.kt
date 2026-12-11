@@ -26,7 +26,9 @@ class DailyViewModelTest {
     private val charging = TestChargingRepository()
     private val vehicle = FakeVehicleStateRepository(VehicleState(parked = true, chargeActive = false))
 
-    private fun vm() = DailyViewModel(repo, charging, vehicle)
+    private val weather = com.geely.drivemem.core.testing.TestWeatherRepository()
+
+    private fun vm() = DailyViewModel(repo, charging, vehicle, weather)
 
     @Test
     fun `opens on today with 14 bars`() = runTest(main.testDispatcher) {

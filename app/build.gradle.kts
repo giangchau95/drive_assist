@@ -79,6 +79,8 @@ dependencies {
     implementation(projects.feature.charging)
     implementation(projects.feature.daily)
     implementation(projects.feature.apps)
+    implementation(projects.feature.dashboard)
+    implementation(projects.feature.inspector)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

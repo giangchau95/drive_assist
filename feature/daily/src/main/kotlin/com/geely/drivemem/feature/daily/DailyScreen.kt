@@ -45,6 +45,8 @@ import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
 import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaSegmented
+import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
+import com.geely.drivemem.core.model.weather.DayWeather
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.energy.EnergySource
 import com.geely.drivemem.core.model.stats.DayOverview
@@ -124,14 +126,30 @@ fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier
 private fun NavRow(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NavButton("Previous", R.drawable.ic_chevron_left, iconFirst = true, enabled = uiState.canPrev) { onAction(DailyAction.Prev) }
-        Text(
-            uiState.navLabel,
-            style = DaTheme.typography.headline,
-            color = DaTheme.colors.text,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                uiState.navLabel,
+                style = DaTheme.typography.headline,
+                color = DaTheme.colors.text,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            uiState.dayWeather?.let { w -> WeatherLine(w, Modifier.padding(top = 2.dp)) }
+        }
         NavButton("Next", R.drawable.ic_chevron_right, iconFirst = false, enabled = uiState.canNext) { onAction(DailyAction.Next) }
+    }
+}
+
+/** "☁ Rain · 24–29°C · 12 mm", with a note on wet days since rain raises consumption. */
+@Composable
+private fun WeatherLine(w: DayWeather, modifier: Modifier = Modifier, iconSize: Int = 26) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        DaWeatherIcon(w.condition, size = iconSize.dp)
+        Text(
+            w.summary,
+            style = DaTheme.typography.caption,
+            color = if (w.condition.wet) DaTheme.colors.accent else DaTheme.colors.textDim,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
@@ -282,8 +300,10 @@ private fun SessionsCard(uiState: DailyUiState, onAction: (DailyAction) -> Unit,
         } else {
             if (periodDays.isEmpty()) Empty("No trips or charges recorded in this period.")
             periodDays.forEach { d ->
-                Row(Modifier.padding(top = 10.dp)) {
-                    Text(DailyText.capitalized(d.displayDate), style = DaTheme.typography.caption.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim, modifier = Modifier.weight(1f))
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(DailyText.capitalized(d.displayDate), style = DaTheme.typography.caption.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim)
+                    uiState.weather[d.date]?.let { w -> WeatherLine(w, Modifier.padding(start = 12.dp), iconSize = 22) }
+                    Spacer(Modifier.weight(1f))
                     Text(String.format(Locale.US, "%.1f km", d.distanceKm), style = DaTheme.typography.caption, color = DaTheme.colors.textDim)
                 }
                 Spacer(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(DaTheme.colors.stroke))
