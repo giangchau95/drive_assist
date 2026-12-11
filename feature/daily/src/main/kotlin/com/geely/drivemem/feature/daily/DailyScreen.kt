@@ -1,5 +1,8 @@
 package com.geely.drivemem.feature.daily
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.pick
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,12 +77,19 @@ fun DailyRoute(modifier: Modifier = Modifier, viewModel: DailyViewModel = hiltVi
 
 @Composable
 fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier: Modifier = Modifier, nowMs: Long) {
+    val lang = LocalAppLanguage.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DaScreenHeader("Daily Statistics") {
+        DaScreenHeader(tr("Daily Statistics", "Thống kê theo ngày")) {
             DaSegmented(
                 options = Granularity.entries,
                 selected = uiState.granularity,
-                label = { g -> g.name.lowercase().replaceFirstChar { it.uppercase() } },
+                label = { g ->
+                    when (g) {
+                        Granularity.DAY -> lang.pick("Day", "Ngày")
+                        Granularity.WEEK -> lang.pick("Week", "Tuần")
+                        Granularity.MONTH -> lang.pick("Month", "Tháng")
+                    }
+                },
                 onSelect = { onAction(DailyAction.SetGranularity(it)) },
             )
         }
@@ -88,7 +98,7 @@ fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier
             DaBarChart(
                 values = uiState.barKm,
                 labels = uiState.barLabels,
-                emptyText = if (uiState.barKm.isEmpty()) "" else "No driving recorded in this range",
+                emptyText = if (uiState.barKm.isEmpty()) "" else tr("No driving recorded in this range", "Không có chuyến đi trong khoảng này"),
                 height = 190.dp,
                 highlightIndex = uiState.selected,
                 onBarClick = { onAction(DailyAction.SelectBar(it)) },
@@ -125,7 +135,7 @@ fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier
 @Composable
 private fun NavRow(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        NavButton("Previous", R.drawable.ic_chevron_left, iconFirst = true, enabled = uiState.canPrev) { onAction(DailyAction.Prev) }
+        NavButton(tr("Previous", "Trước"), R.drawable.ic_chevron_left, iconFirst = true, enabled = uiState.canPrev) { onAction(DailyAction.Prev) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 uiState.navLabel,
@@ -135,7 +145,7 @@ private fun NavRow(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modif
             )
             uiState.dayWeather?.let { w -> WeatherLine(w, Modifier.padding(top = 2.dp)) }
         }
-        NavButton("Next", R.drawable.ic_chevron_right, iconFirst = false, enabled = uiState.canNext) { onAction(DailyAction.Next) }
+        NavButton(tr("Next", "Sau"), R.drawable.ic_chevron_right, iconFirst = false, enabled = uiState.canNext) { onAction(DailyAction.Next) }
     }
 }
 
@@ -145,7 +155,7 @@ private fun WeatherLine(w: DayWeather, modifier: Modifier = Modifier, iconSize: 
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         DaWeatherIcon(w.condition, size = iconSize.dp)
         Text(
-            w.summary,
+            w.summary(LocalAppLanguage.current),
             style = DaTheme.typography.caption,
             color = if (w.condition.wet) DaTheme.colors.accent else DaTheme.colors.textDim,
             modifier = Modifier.padding(start = 6.dp),
@@ -215,7 +225,7 @@ private fun ChipRows(chips: List<Pair<String, AnnotatedString>>) {
 @Composable
 private fun BatteryCard(o: DayOverview?, modifier: Modifier) {
     DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
-        CardTitle("Battery & Charging")
+        CardTitle(tr("Battery & Charging", "Pin & Sạc"))
         val soc = if (o == null || o.firstBatteryPct < 0 || o.lastBatteryPct < 0) {
             AnnotatedString("—")
         } else {
@@ -226,14 +236,14 @@ private fun BatteryCard(o: DayOverview?, modifier: Modifier) {
                 withStyle(heroUnit) { append("%") }
             }
         }
-        Hero(soc, "SoC Change")
+        Hero(soc, tr("SoC Change", "Thay đổi pin"))
         Spacer(Modifier.height(4.dp))
         ChipRows(
             listOf(
-                "Energy Charged" to valueUnit(if ((o?.chargeKwh ?: 0.0) > 0) String.format(Locale.US, "+%.1f", o!!.chargeKwh) else "0.0", "kWh"),
-                "Charges" to AnnotatedString((o?.chargeCount ?: 0).toString()),
-                "Outside Temp." to valueUnit(String.format(Locale.US, "%.1f", o?.avgTempC ?: 0.0), "°C"),
-                "Min SoC" to if ((o?.minBatteryPct ?: -1) >= 0) valueUnit(o!!.minBatteryPct.toString(), "%") else AnnotatedString("—"),
+                tr("Energy Charged", "Năng lượng sạc") to valueUnit(if ((o?.chargeKwh ?: 0.0) > 0) String.format(Locale.US, "+%.1f", o!!.chargeKwh) else "0.0", "kWh"),
+                tr("Charges", "Lần sạc") to AnnotatedString((o?.chargeCount ?: 0).toString()),
+                tr("Outside Temp.", "Nhiệt độ ngoài") to valueUnit(String.format(Locale.US, "%.1f", o?.avgTempC ?: 0.0), "°C"),
+                tr("Min SoC", "Pin thấp nhất") to if ((o?.minBatteryPct ?: -1) >= 0) valueUnit(o!!.minBatteryPct.toString(), "%") else AnnotatedString("—"),
             ),
         )
     }
@@ -242,20 +252,20 @@ private fun BatteryCard(o: DayOverview?, modifier: Modifier) {
 @Composable
 private fun TimeCard(o: DayOverview?, modifier: Modifier) {
     DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
-        CardTitle("Time & Speed")
-        Hero(valueUnit(String.format(Locale.US, "%.1f", o?.distanceKm ?: 0.0), "km", heroUnit), "Total Distance")
+        CardTitle(tr("Time & Speed", "Thời gian & Tốc độ"))
+        Hero(valueUnit(String.format(Locale.US, "%.1f", o?.distanceKm ?: 0.0), "km", heroUnit), tr("Total Distance", "Tổng quãng đường"))
         Spacer(Modifier.height(4.dp))
         val min = Math.round(o?.drivingMinutes ?: 0.0)
         ChipRows(
             listOf(
-                "Time" to AnnotatedString(String.format(Locale.US, "%dh %02dm", min / 60, min % 60)),
-                "Avg Speed" to valueUnit(String.format(Locale.US, "%.0f", o?.avgSpeedKmh ?: 0.0), "km/h"),
-                "Efficiency" to if ((o?.efficiencyKwh100km ?: 0.0) > 0) {
+                tr("Time", "Thời gian") to AnnotatedString(String.format(Locale.US, "%dh %02dm", min / 60, min % 60)),
+                tr("Avg Speed", "Tốc độ TB") to valueUnit(String.format(Locale.US, "%.0f", o?.avgSpeedKmh ?: 0.0), "km/h"),
+                tr("Efficiency", "Tiêu thụ") to if ((o?.efficiencyKwh100km ?: 0.0) > 0) {
                     valueUnit(String.format(Locale.US, "%.1f", o!!.efficiencyKwh100km), "kWh/100km")
                 } else {
                     AnnotatedString("—")
                 },
-                "Elevation" to if (o != null && (o.ascentM > 0 || o.descentM > 0)) {
+                tr("Elevation", "Độ cao") to if (o != null && (o.ascentM > 0 || o.descentM > 0)) {
                     valueUnit(String.format(Locale.US, "▲%.0f ▼%.0f", o.ascentM, o.descentM), "m")
                 } else {
                     AnnotatedString("—")
@@ -278,15 +288,15 @@ private fun SessionsCard(uiState: DailyUiState, onAction: (DailyAction) -> Unit,
     val o = uiState.overview
     DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         SectionHeading(
-            "Day Sessions",
+            tr("Day Sessions", "Các phiên trong ngày"),
             AnnotatedString(DailyText.summary(o?.sessions.orEmpty())),
-            "Trips and charges · most recent first",
+            tr("Trips and charges · most recent first", "Chuyến đi và lần sạc · mới nhất trước"),
         )
         Spacer(Modifier.height(12.dp))
         val periodDays = uiState.periodDays
         if (periodDays == null) {
             val sessions = o?.sessions.orEmpty().reversed()
-            if (o != null && sessions.isEmpty()) Empty("No trips or charges recorded on this date.")
+            if (o != null && sessions.isEmpty()) Empty(tr("No trips or charges recorded on this date.", "Không có chuyến đi hay lần sạc nào trong ngày này."))
             sessions.forEachIndexed { i, s ->
                 SessionCard(s, onAction)
                 sessions.getOrNull(i + 1)?.let { older ->
@@ -295,7 +305,7 @@ private fun SessionsCard(uiState: DailyUiState, onAction: (DailyAction) -> Unit,
                 }
             }
         } else {
-            if (periodDays.isEmpty()) Empty("No trips or charges recorded in this period.")
+            if (periodDays.isEmpty()) Empty(tr("No trips or charges recorded in this period.", "Không có chuyến đi hay lần sạc nào trong khoảng này."))
             periodDays.forEach { d ->
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(DailyText.capitalized(d.displayDate), style = DaTheme.typography.caption.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim)
@@ -391,7 +401,7 @@ private fun SessionCard(s: DaySession, onAction: (DailyAction) -> Unit, modifier
             fun divider() = withStyle(SpanStyle(color = c.textDim)) { append("  ·  ") }
             when (s) {
                 is DaySession.Drive -> {
-                    label("SoC: ", DailyText.soc(s.socStart, s.socEnd))
+                    label(tr("SoC: ", "Pin: "), DailyText.soc(s.socStart, s.socEnd))
                     divider()
                     withStyle(SpanStyle(color = c.heat)) { append(String.format(Locale.US, "▲+%.0fm", s.ascentM)) }
                     append(" ")
@@ -402,25 +412,25 @@ private fun SessionCard(s: DaySession, onAction: (DailyAction) -> Unit, modifier
                         s.distanceKm > 0 -> "0.0 kWh"
                         else -> "—"
                     }
-                    label("Consumption: ", energy)
+                    label(tr("Consumption: ", "Tiêu thụ: "), energy)
                     if (s.energySource == EnergySource.ESTIMATED || s.energySource == EnergySource.MIXED) {
                         withStyle(SpanStyle(color = c.textDim)) { append(" ~") }
                     }
                     if (s.regenKwh > 0) {
-                        withStyle(SpanStyle(color = c.textDim)) { append(" (Regen ") }
+                        withStyle(SpanStyle(color = c.textDim)) { append(tr(" (Regen ", " (Tái sinh ")) }
                         withStyle(SpanStyle(color = c.cool)) { append(String.format(Locale.US, "+%.1f", s.regenKwh)) }
                         withStyle(SpanStyle(color = c.textDim)) { append(")") }
                     }
                 }
                 is DaySession.Charge -> {
-                    label("SoC: ", DailyText.soc(s.socStart, s.socEnd))
+                    label(tr("SoC: ", "Pin: "), DailyText.soc(s.socStart, s.socEnd))
                     divider()
-                    label("Avg Power: ", String.format(Locale.US, "%.1f kW", s.avgPowerKw))
+                    label(tr("Avg Power: ", "Công suất TB: "), String.format(Locale.US, "%.1f kW", s.avgPowerKw))
                     divider()
                     if (s.cost != null && s.cost!! >= 0) {
-                        label("Cost: ", String.format(Locale.US, "%,.0f ₫", s.cost), c.accent)
+                        label(tr("Cost: ", "Chi phí: "), String.format(Locale.US, "%,.0f ₫", s.cost), c.accent)
                     } else {
-                        withStyle(SpanStyle(color = c.textDim)) { append("Cost not entered") }
+                        withStyle(SpanStyle(color = c.textDim)) { append(tr("Cost not entered", "Chưa nhập chi phí")) }
                     }
                 }
             }
@@ -435,9 +445,9 @@ private fun HourlyCard(uiState: DailyUiState, modifier: Modifier) {
     val total = hourly?.km?.sumOf { it.sum() } ?: 0.0
     DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         SectionHeading(
-            "Distance by Hour & Speed",
+            tr("Distance by Hour & Speed", "Quãng đường theo giờ & tốc độ"),
             valueUnit(String.format(Locale.US, "%.1f", total), "km"),
-            "Distance in km · colors by speed range",
+            tr("Distance in km · colors by speed range", "Quãng đường (km) · màu theo dải tốc độ"),
         )
         val colors = speedColors()
         Row(Modifier.padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -449,7 +459,7 @@ private fun HourlyCard(uiState: DailyUiState, modifier: Modifier) {
         }
         HourlySpeedChart(hourly, colors)
         Text(
-            "Hour of day",
+            tr("Hour of day", "Giờ trong ngày"),
             style = DaTheme.typography.caption,
             color = DaTheme.colors.textDim,
             textAlign = androidx.compose.ui.text.style.TextAlign.End,

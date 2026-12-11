@@ -34,7 +34,7 @@ fun DaNumberInputDialog(
     width: Dp = 560.dp,
     message: String? = null,
     confirmText: String = "OK",
-    dismissText: String = "Cancel",
+    dismissText: String = com.geely.drivemem.core.designsystem.i18n.tr("Cancel", "Huỷ"),
 ) {
     var text by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

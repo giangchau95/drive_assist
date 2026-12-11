@@ -1,18 +1,21 @@
 package com.geely.drivemem.core.model.weather
 
 /** WMO weather interpretation codes as open-meteo reports them, grouped for display. */
-enum class WeatherCondition(val label: String) {
-    Clear("Clear"),
-    PartlyCloudy("Partly cloudy"),
-    Cloudy("Cloudy"),
-    Fog("Fog"),
-    Drizzle("Drizzle"),
-    Rain("Rain"),
-    HeavyRain("Heavy rain"),
-    Thunderstorm("Thunderstorm"),
-    Snow("Snow"),
-    Unknown("—"),
+enum class WeatherCondition(val label: String, val labelVi: String) {
+    Clear("Clear", "Trời quang"),
+    PartlyCloudy("Partly cloudy", "Ít mây"),
+    Cloudy("Cloudy", "Nhiều mây"),
+    Fog("Fog", "Sương mù"),
+    Drizzle("Drizzle", "Mưa phùn"),
+    Rain("Rain", "Mưa"),
+    HeavyRain("Heavy rain", "Mưa to"),
+    Thunderstorm("Thunderstorm", "Dông"),
+    Snow("Snow", "Tuyết"),
+    Unknown("—", "—"),
     ;
+
+    fun label(lang: com.geely.drivemem.core.model.AppLanguage): String =
+        if (lang == com.geely.drivemem.core.model.AppLanguage.Vietnamese) labelVi else label
 
     /** Wet roads and heavy rain cost range; used to flag days where efficiency may be worse. */
     val wet: Boolean get() = this == Drizzle || this == Rain || this == HeavyRain || this == Thunderstorm
@@ -50,8 +53,11 @@ data class DayWeather(
 
     /** "Rain · 24–29°C · 12 mm". */
     val summary: String
-        get() = buildList {
-            add(condition.label)
+        get() = summary(com.geely.drivemem.core.model.AppLanguage.English)
+
+    fun summary(lang: com.geely.drivemem.core.model.AppLanguage): String =
+        buildList {
+            add(condition.label(lang))
             tempRange?.let(::add)
             precipitationMm?.takeIf { it >= 0.5 }?.let { add("%.0f mm".format(java.util.Locale.US, it)) }
         }.joinToString(" · ")
@@ -81,15 +87,19 @@ data class HourWeather(
 }
 
 /** Which time zone the weather days are counted in. */
-enum class WeatherTimeZoneMode(val label: String) {
+enum class WeatherTimeZoneMode(val label: String, val labelVi: String) {
     /** The head unit's own zone: weather days line up with the statistics days (default). */
-    HeadUnit("Head unit"),
+    HeadUnit("Head unit", "Đầu xe"),
 
     /** The zone at the car's position, as open-meteo resolves it. */
-    Location("Car location"),
+    Location("Car location", "Vị trí xe"),
 
     /** A zone the person picked. */
-    Manual("Manual"),
+    Manual("Manual", "Tự chọn"),
+    ;
+
+    fun label(lang: com.geely.drivemem.core.model.AppLanguage): String =
+        if (lang == com.geely.drivemem.core.model.AppLanguage.Vietnamese) labelVi else label
 }
 
 data class WeatherTimeZone(

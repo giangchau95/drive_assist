@@ -83,6 +83,6 @@ class ChargingViewModel @Inject constructor(
     }
 
     companion object {
-        const val PARKED_ONLY = "Cost can only be entered while parked."
+        val PARKED_ONLY get() = com.geely.drivemem.core.model.tx("Cost can only be entered while parked.", "Chỉ nhập chi phí được khi xe đang đỗ.")
     }
 }

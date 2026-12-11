@@ -35,3 +35,8 @@ class TestShortcutsRepository(
         return true
     }
 }
+
+class TestSupplyVoltageRepository(initial: Double? = 13.9) : com.geely.drivemem.core.data.home.SupplyVoltageRepository {
+    val state = MutableStateFlow(initial)
+    override fun observe(): Flow<Double?> = state
+}

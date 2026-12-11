@@ -5,6 +5,7 @@ import com.geely.drivemem.core.model.apps.InstalledApp
 import com.geely.drivemem.core.model.apps.StoreBlock
 import com.geely.drivemem.core.model.apps.StoreStatus
 import java.util.Locale
+import com.geely.drivemem.core.model.tx
 
 data class AppsUiState(
     val loading: Boolean = false,
@@ -16,9 +17,12 @@ data class AppsUiState(
 ) {
     val hint: String
         get() = when {
-            loading && cards.isEmpty() -> "Loading the app list…"
-            loadError != null && cards.isEmpty() -> "Could not load the app list: $loadError"
-            else -> "Install and update apps for your car. Only while parked and not charging."
+            loading && cards.isEmpty() -> tx("Loading the app list…", "Đang tải danh sách ứng dụng…")
+            loadError != null && cards.isEmpty() -> tx("Could not load the app list: ", "Không tải được danh sách ứng dụng: ") + loadError
+            else -> tx(
+                "Install and update apps for your car. Only while parked and not charging.",
+                "Cài và cập nhật ứng dụng cho xe. Chỉ khi xe đỗ (P) và không sạc.",
+            )
         }
 }
 
@@ -73,24 +77,27 @@ data class AppCard(
         get() = when {
             working -> null
             failed -> status?.message.orEmpty()
-            !app.hasApk && !isInstalled -> "The APK has not been added to the catalog yet."
+            !app.hasApk && !isInstalled -> tx("The APK has not been added to the catalog yet.", "APK chưa được thêm vào danh mục.")
             else -> null
         }
 
-    enum class Badge(val text: String) {
-        Update("Update"),
-        Installed("Installed"),
-        NotInstalled("Not installed"),
-        NotAvailable("Not available"),
+    enum class Badge(private val en: String, private val vi: String) {
+        Update("Update", "Có bản mới"),
+        Installed("Installed", "Đã cài"),
+        NotInstalled("Not installed", "Chưa cài"),
+        NotAvailable("Not available", "Chưa có"),
+        ;
+
+        val text: String get() = tx(en, vi)
     }
 
     companion object {
         fun stateLabel(state: String): String = when (state) {
-            "catalog" -> "Checking"
-            "download" -> "Downloading"
-            "verify" -> "Verifying"
-            "install" -> "Installing"
-            else -> "Starting"
+            "catalog" -> tx("Checking", "Đang kiểm tra")
+            "download" -> tx("Downloading", "Đang tải")
+            "verify" -> tx("Verifying", "Đang xác minh")
+            "install" -> tx("Installing", "Đang cài")
+            else -> tx("Starting", "Đang bắt đầu")
         }
     }
 }
@@ -109,16 +116,19 @@ sealed interface AppsAction {
 }
 
 internal object AppsText {
-    const val NO_RESPONSE = "No response from ModeHelper. Run the Drive Assist installer once to update it."
-    const val HELPER_UPDATING = "Updating ModeHelper… try again in about a minute."
-    const val NO_LAUNCHER = "This app has no launcher screen"
+    val NO_RESPONSE get() = tx(
+        "No response from ModeHelper. Run the Drive Assist installer once to update it.",
+        "ModeHelper không phản hồi. Hãy chạy bộ cài Drive Assist một lần để cập nhật nó.",
+    )
+    val HELPER_UPDATING get() = tx("Updating ModeHelper… try again in about a minute.", "Đang cập nhật ModeHelper… thử lại sau khoảng một phút.")
+    val NO_LAUNCHER get() = tx("This app has no launcher screen", "Ứng dụng này không có màn hình mở")
 
     fun block(block: StoreBlock): String = when (block) {
-        StoreBlock.NotParked -> "Blocked: vehicle is not in Park."
-        StoreBlock.Charging -> "Blocked: the vehicle is charging. Try again after the charge finishes."
-        StoreBlock.VehicleStateUnknown -> "Blocked: Park and charging state are not known yet."
-        StoreBlock.HelperMissing -> "ModeHelper is not installed. Run the Drive Assist installer once."
-        StoreBlock.HelperOutdated -> "ModeHelper needs an update first."
+        StoreBlock.NotParked -> tx("Blocked: vehicle is not in Park.", "Bị chặn: xe không ở số P.")
+        StoreBlock.Charging -> tx("Blocked: the vehicle is charging. Try again after the charge finishes.", "Bị chặn: xe đang sạc. Thử lại sau khi sạc xong.")
+        StoreBlock.VehicleStateUnknown -> tx("Blocked: Park and charging state are not known yet.", "Bị chặn: chưa biết trạng thái số P và sạc.")
+        StoreBlock.HelperMissing -> tx("ModeHelper is not installed. Run the Drive Assist installer once.", "Chưa cài ModeHelper. Hãy chạy bộ cài Drive Assist một lần.")
+        StoreBlock.HelperOutdated -> tx("ModeHelper needs an update first.", "Cần cập nhật ModeHelper trước.")
         is StoreBlock.Failed -> block.detail
     }
 }

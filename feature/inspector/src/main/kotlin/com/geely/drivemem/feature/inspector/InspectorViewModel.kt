@@ -42,10 +42,13 @@ data class InspectorUiState(
 
     val summary: String
         get() {
-            val r = report ?: return if (loading) "Reading the car's properties…" else ""
-            if (!r.connected) return "The car service did not answer. This screen only works on the head unit."
+            val r = report ?: return if (loading) com.geely.drivemem.core.model.tx("Reading the car's properties…", "Đang đọc thông số xe…") else ""
+            if (!r.connected) return com.geely.drivemem.core.model.tx("The car service did not answer. This screen only works on the head unit.", "Dịch vụ xe không phản hồi. Màn hình này chỉ chạy trên đầu xe.")
             val readable = r.properties.count { it.value != null }
-            return "${r.properties.size} properties, $readable readable · read only, nothing is written to the car"
+            return com.geely.drivemem.core.model.tx(
+                "${r.properties.size} properties, $readable readable · read only, nothing is written to the car",
+                "${r.properties.size} thông số, $readable đọc được · chỉ đọc, không ghi gì vào xe",
+            )
         }
 }
 
@@ -92,7 +95,7 @@ class InspectorViewModel @Inject constructor(
     private fun export() {
         val report = _uiState.value.report ?: return
         viewModelScope.launch {
-            val msg = runCatching { "Saved: " + repository.export(report) }.getOrElse { "Could not save: ${it.message}" }
+            val msg = runCatching { com.geely.drivemem.core.model.tx("Saved: ", "Đã lưu: ") + repository.export(report) }.getOrElse { com.geely.drivemem.core.model.tx("Could not save: ", "Không lưu được: ") + it.message }
             _uiState.update { it.copy(notice = msg) }
         }
     }

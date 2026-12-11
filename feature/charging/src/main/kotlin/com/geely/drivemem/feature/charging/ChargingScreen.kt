@@ -1,5 +1,8 @@
 package com.geely.drivemem.feature.charging
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.pick
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -70,12 +73,13 @@ fun ChargingRoute(modifier: Modifier = Modifier, viewModel: ChargingViewModel = 
 
 @Composable
 fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit, modifier: Modifier = Modifier) {
+    val lang = LocalAppLanguage.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DaScreenHeader("Charging stats") {
+        DaScreenHeader(tr("Charging stats", "Thống kê sạc")) {
             DaSegmented(
                 options = listOf(30, 365),
                 selected = uiState.periodDays,
-                label = { if (it == 30) "Last 30 days" else "Last 12 months" },
+                label = { if (it == 30) lang.pick("Last 30 days", "30 ngày qua") else lang.pick("Last 12 months", "12 tháng qua") },
                 onSelect = { onAction(ChargingAction.SelectPeriod(it)) },
             )
         }
@@ -85,7 +89,7 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
             Column(Modifier.weight(54f), verticalArrangement = Arrangement.spacedBy(DaBlockGap)) {
                 DaCard(contentPadding = PaddingValues(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CardLabel("Battery range · chronological", Modifier.weight(1f))
+                        CardLabel(tr("Battery range · chronological", "Mức pin · theo thời gian"), Modifier.weight(1f))
                         Text("● AC", style = DaTheme.typography.caption, color = DaTheme.colors.accent)
                         Spacer(Modifier.width(12.dp))
                         Text("● DC", style = DaTheme.typography.caption, color = DaTheme.colors.good)
@@ -99,7 +103,7 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
                     }
                 }
                 DaCard(contentPadding = PaddingValues(16.dp)) {
-                    CardLabel("Energy Balance")
+                    CardLabel(tr("Energy Balance", "Cân bằng năng lượng"))
                     EnergyBalanceChart(uiState.overview?.balance.orEmpty(), Modifier.padding(top = 8.dp))
                 }
             }
@@ -119,11 +123,11 @@ private fun KpiCard(o: ChargingOverview?, modifier: Modifier = Modifier) {
     DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
         // One row of six on the wide head-unit screen.
         Row {
-            Tile(o?.count?.toString() ?: dash, "charges", Modifier.weight(1f))
+            Tile(o?.count?.toString() ?: dash, tr("charges", "lần sạc"), Modifier.weight(1f))
             Tile(o?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh) } ?: dash, "Energy", Modifier.weight(1f), DaTheme.colors.cool)
-            Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, "Total cost", Modifier.weight(1f))
-            Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, "Cost / kWh", Modifier.weight(1f))
-            Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, "Cost / 100 km", Modifier.weight(1f))
+            Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, tr("Total cost", "Tổng chi phí"), Modifier.weight(1f))
+            Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, tr("Cost / kWh", "Giá / kWh"), Modifier.weight(1f))
+            Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, tr("Cost / 100 km", "Chi phí / 100 km"), Modifier.weight(1f))
             Tile(o?.let { String.format(Locale.US, "%.0f km", it.distanceKm) } ?: dash, "Distance", Modifier.weight(1f), DaTheme.colors.textDim)
         }
     }
@@ -146,10 +150,10 @@ private fun SessionsCard(uiState: ChargingUiState, onAction: (ChargingAction) ->
         if (i >= 0) listState.animateScrollToItem(i)
     }
     DaCard(modifier, contentPadding = PaddingValues(14.dp)) {
-        CardLabel("Charging sessions · newest first")
+        CardLabel(tr("Charging sessions · newest first", "Các phiên sạc · mới nhất trước"))
         if (uiState.overview != null && sessions.isEmpty()) {
             Text(
-                "No charging session recorded yet.",
+                tr("No charging session recorded yet.", "Chưa ghi nhận phiên sạc nào."),
                 style = DaTheme.typography.bodyDim,
                 color = DaTheme.colors.textDim,
                 modifier = Modifier.padding(top = 16.dp),
@@ -208,7 +212,7 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
             Text(
                 buildAnnotatedString {
                     append(String.format(Locale.US, "%.1f", s.avgPowerW / 1000))
-                    withStyle(unit) { append(" kW avg.") }
+                    withStyle(unit) { append(tr(" kW avg.", " kW TB")) }
                 },
                 style = DaTheme.typography.headline,
                 color = DaTheme.colors.text,
@@ -220,7 +224,7 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
                     .clickable { onAction(ChargingAction.ShowCurve(s)) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_chart_line), contentDescription = "Charging power over time", tint = dim, modifier = Modifier.size(28.dp))
+                Icon(painterResource(R.drawable.ic_chart_line), contentDescription = tr("Charging power over time", "Công suất sạc theo thời gian"), tint = dim, modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.weight(1f))
             val cost = ChargeLabels.cost(s)
@@ -235,7 +239,7 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
                     modifier = Modifier.clip(DaTheme.shapes.control).clickable { onAction(ChargingAction.EditCost(s)) }.padding(8.dp),
                 )
             } else {
-                DaButton("+ Cost", { onAction(ChargingAction.EditCost(s)) })
+                DaButton(tr("+ Cost", "+ Chi phí"), { onAction(ChargingAction.EditCost(s)) })
             }
         }
     }

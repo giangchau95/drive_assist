@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.dashboard
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -58,6 +60,8 @@ import com.geely.drivemem.core.model.weather.WeatherSnapshot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.geely.drivemem.core.model.AppLanguage
+import com.geely.drivemem.core.designsystem.i18n.pick
 import java.util.TimeZone
 
 /** What the weather panel shows, worked out from the snapshot (pure, so it can be unit tested). */
@@ -77,13 +81,18 @@ internal data class WeatherPanelModel(
     val minC: Double?,
     val maxC: Double?,
 ) {
-    data class HourTile(val label: String, val condition: WeatherCondition, val isDay: Boolean, val temp: String)
+    data class HourTile(val label: String, val condition: WeatherCondition, val isDay: Boolean, val temp: String, val isNow: Boolean = false)
     data class DayRow(val label: String, val rain: String?, val condition: WeatherCondition, val minC: Double?, val maxC: Double?)
 
     companion object {
         private val WEEKDAY = SimpleDateFormat("EEE", Locale.US)
 
-        fun from(w: WeatherSnapshot, nowMs: Long, headUnitZone: TimeZone = TimeZone.getDefault()): WeatherPanelModel {
+        fun from(
+            w: WeatherSnapshot,
+            nowMs: Long,
+            headUnitZone: TimeZone = TimeZone.getDefault(),
+            lang: AppLanguage = AppLanguage.English,
+        ): WeatherPanelModel {
             val zone = TimeZone.getTimeZone(w.timeZone?.effectiveId ?: headUnitZone.id)
             val today = fmt("yyyy-MM-dd", zone).format(Date(nowMs))
             val hourNow = fmt("yyyy-MM-dd'T'HH:00", zone).format(Date(nowMs))
@@ -91,37 +100,38 @@ internal data class WeatherPanelModel(
             val todayWeather = w.days[today]
 
             val hours = w.hours.filter { it.time >= hourNow }.ifEmpty { w.hours }.take(8).mapIndexed { i, h ->
-                HourTile(if (i == 0 && h.time.startsWith(hourNow.take(13))) "Now" else h.clock, h.condition, h.isDay, deg(h.tempC))
+                val now = i == 0 && h.time.startsWith(hourNow.take(13))
+                HourTile(if (now) lang.pick("Now", "Bây giờ") else h.clock, h.condition, h.isDay, deg(h.tempC), now)
             }
             val dayList = w.days.keys.filter { it >= today }.sorted().take(7).mapNotNull { w.days[it] }
             val days = dayList.mapIndexed { i, d ->
-                DayRow(dayLabel(d.date, i, today), d.rainChancePct?.takeIf { it > 0 }?.let { "$it%" }, d.condition, d.tempMinC, d.tempMaxC)
+                DayRow(dayLabel(d.date, i, today, lang), d.rainChancePct?.takeIf { it > 0 }?.let { "$it%" }, d.condition, d.tempMinC, d.tempMaxC)
             }
 
             val detail = buildList {
-                add((c?.condition ?: todayWeather?.condition)?.takeIf { it != WeatherCondition.Unknown }?.label ?: "No weather yet")
-                c?.feelsLikeC?.let { add("Feels like ${deg(it)}") }
+                add((c?.condition ?: todayWeather?.condition)?.takeIf { it != WeatherCondition.Unknown }?.label(lang) ?: lang.pick("No weather yet", "Chưa có thời tiết"))
+                c?.feelsLikeC?.let { add(lang.pick("Feels like ", "Cảm giác như ") + deg(it)) }
                 if (todayWeather?.tempMaxC != null && todayWeather.tempMinC != null) {
-                    add("High ${deg(todayWeather.tempMaxC)} / Low ${deg(todayWeather.tempMinC)}")
+                    add(lang.pick("High ${deg(todayWeather.tempMaxC)} / Low ${deg(todayWeather.tempMinC)}", "Cao ${deg(todayWeather.tempMaxC)} / Thấp ${deg(todayWeather.tempMinC)}"))
                 }
             }.joinToString(" · ")
 
             val source = when (w.source) {
-                "gps" -> "Position: car GPS"
-                "ip" -> "Position: internet (approximate)"
-                else -> "Position: unknown"
+                "gps" -> lang.pick("Position: car GPS", "Vị trí: GPS của xe")
+                "ip" -> lang.pick("Position: internet (approximate)", "Vị trí: theo internet (gần đúng)")
+                else -> lang.pick("Position: unknown", "Vị trí: chưa rõ")
             }
             val updated = if (w.fetchedAtMs > 0) {
                 val f = fmt("HH:mm", headUnitZone)
                 val day = fmt("yyyy-MM-dd", headUnitZone)
                 val sameDay = day.format(Date(w.fetchedAtMs)) == day.format(Date(nowMs))
-                "Updated " + (if (sameDay) f.format(Date(w.fetchedAtMs)) else fmt("d MMM, HH:mm", headUnitZone).format(Date(w.fetchedAtMs)))
+                lang.pick("Updated ", "Cập nhật ") + (if (sameDay) f.format(Date(w.fetchedAtMs)) else fmt(lang.pick("d MMM, HH:mm", "HH:mm, d/M"), headUnitZone).format(Date(w.fetchedAtMs)))
             } else {
-                "Not updated yet"
+                lang.pick("Not updated yet", "Chưa cập nhật")
             }
 
             return WeatherPanelModel(
-                place = w.place ?: "Current location",
+                place = w.place ?: lang.pick("Current location", "Vị trí hiện tại"),
                 sourceLine = "$source · $updated",
                 condition = c?.condition ?: todayWeather?.condition ?: WeatherCondition.Unknown,
                 isDay = c?.isDay ?: true,
@@ -142,16 +152,21 @@ internal data class WeatherPanelModel(
         private fun deg(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.0f°", v)
 
         /** "Today (11/12)", "Tomorrow (12/12)", "Sun (13/12)". */
-        private fun dayLabel(date: String, index: Int, today: String): String {
+        private fun dayLabel(date: String, index: Int, today: String, lang: AppLanguage): String {
             val parts = date.split("-")
             val dm = if (parts.size == 3) "${parts[2].toInt()}/${parts[1].toInt()}" else date
             val name = when {
-                date == today -> "Today"
-                index == 1 && date > today -> "Tomorrow"
+                date == today -> lang.pick("Today", "Hôm nay")
+                index == 1 && date > today -> lang.pick("Tomorrow", "Ngày mai")
                 else -> runCatching {
                     val utc = TimeZone.getTimeZone("UTC")
                     val d = fmt("yyyy-MM-dd", utc).parse(date)!!
-                    WEEKDAY.apply { timeZone = utc }.format(d)
+                    if (lang == AppLanguage.Vietnamese) {
+                        val cal = java.util.Calendar.getInstance(utc).apply { time = d }
+                        DashboardText.VI_WEEKDAYS_SHORT[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+                    } else {
+                        WEEKDAY.apply { timeZone = utc }.format(d)
+                    }
                 }.getOrDefault(date)
             }
             return "$name ($dm)"
@@ -169,7 +184,7 @@ internal fun WeatherPanel(
 ) {
     val close = { onAction(DashboardAction.CloseWeather) }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        WeatherPanelContent(WeatherPanelModel.from(weather, nowMs), refreshing, onAction)
+        WeatherPanelContent(WeatherPanelModel.from(weather, nowMs, lang = LocalAppLanguage.current), refreshing, onAction)
     }
 }
 
@@ -185,9 +200,9 @@ internal fun WeatherPanelContent(m: WeatherPanelModel, refreshing: Boolean, onAc
                 Text(m.place, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 1)
                 Text(m.sourceLine, style = DaTheme.typography.caption, color = c.textDim, maxLines = 1)
             }
-            IconTap("Refresh weather", { onAction(DashboardAction.RefreshWeather) }) { RefreshGlyph(c.cool, refreshing) }
+            IconTap(tr("Refresh weather", "Làm mới thời tiết"), { onAction(DashboardAction.RefreshWeather) }) { RefreshGlyph(c.cool, refreshing) }
             Spacer(Modifier.width(8.dp))
-            IconTap("Close", { onAction(DashboardAction.CloseWeather) }) { CloseGlyph(c.text) }
+            IconTap(tr("Close", "Đóng"), { onAction(DashboardAction.CloseWeather) }) { CloseGlyph(c.text) }
         }
         Spacer(Modifier.height(16.dp))
 
@@ -207,17 +222,17 @@ internal fun WeatherPanelContent(m: WeatherPanelModel, refreshing: Boolean, onAc
                 Text(m.detail, style = DaTheme.typography.body, color = c.text, maxLines = 1)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Metric(m.humidity, "Humidity") { DropGlyph(c.cool, Modifier.size(24.dp)) }
-                Metric(m.wind, "Wind") { WindGlyph(c.text, Modifier.size(24.dp)) }
-                Metric(m.uv, "UV index") { DaWeatherIcon(WeatherCondition.Clear, size = 26.dp) }
+                Metric(m.humidity, tr("Humidity", "Độ ẩm")) { DropGlyph(c.cool, Modifier.size(24.dp)) }
+                Metric(m.wind, tr("Wind", "Gió")) { WindGlyph(c.text, Modifier.size(24.dp)) }
+                Metric(m.uv, tr("UV index", "Chỉ số UV")) { DaWeatherIcon(WeatherCondition.Clear, size = 26.dp) }
             }
         }
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Section("Hourly forecast", Modifier.weight(1f).fillMaxHeight()) {
+            Section(tr("Hourly forecast", "Dự báo theo giờ"), Modifier.weight(1f).fillMaxHeight()) {
                 if (m.hours.isEmpty()) {
-                    Text("No hourly forecast yet. Tap refresh when online.", style = DaTheme.typography.caption, color = c.textDim)
+                    Text(tr("No hourly forecast yet. Tap refresh when online.", "Chưa có dự báo theo giờ. Chạm làm mới khi có mạng."), style = DaTheme.typography.caption, color = c.textDim)
                 } else {
                     m.hours.chunked(4).forEach { row ->
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -227,9 +242,9 @@ internal fun WeatherPanelContent(m: WeatherPanelModel, refreshing: Boolean, onAc
                     }
                 }
             }
-            Section("Next days", Modifier.weight(1.15f).fillMaxHeight()) {
+            Section(tr("Next days", "Các ngày tới"), Modifier.weight(1.15f).fillMaxHeight()) {
                 if (m.days.isEmpty()) {
-                    Text("No forecast yet. Tap refresh when online.", style = DaTheme.typography.caption, color = c.textDim)
+                    Text(tr("No forecast yet. Tap refresh when online.", "Chưa có dự báo. Chạm làm mới khi có mạng."), style = DaTheme.typography.caption, color = c.textDim)
                 }
                 m.days.forEach { DayRowView(it, m.minC, m.maxC) }
             }
@@ -281,7 +296,7 @@ private fun HourTileView(h: WeatherPanelModel.HourTile, modifier: Modifier) {
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(h.label, style = DaTheme.typography.caption, color = if (h.label == "Now") c.text else c.textDim)
+        Text(h.label, style = DaTheme.typography.caption, color = if (h.isNow) c.text else c.textDim)
         DaWeatherIcon(h.condition, size = 34.dp, isDay = h.isDay, modifier = Modifier.padding(vertical = 6.dp))
         Text(h.temp, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = c.text)
     }

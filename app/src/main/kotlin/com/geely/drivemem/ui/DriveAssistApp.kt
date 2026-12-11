@@ -51,9 +51,36 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, base.fontScale),
         ) {
-            ScaledApp(state, onAction)
+            LocalizedApp(state.language) { ScaledApp(state, onAction) }
         }
     }
+}
+
+/**
+ * Provides the chosen UI language: [com.geely.drivemem.core.designsystem.i18n.tr] for texts kept in
+ * code, and a resources object in that locale for stringResource and toasts. The context stays a
+ * wrapper around the activity so Hilt still finds it.
+ */
+@Composable
+private fun LocalizedApp(language: com.geely.drivemem.core.model.AppLanguage, content: @Composable () -> Unit) {
+    com.geely.drivemem.core.model.AppLanguage.current = language
+    val baseContext = LocalContext.current
+    val baseConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val config = androidx.compose.runtime.remember(baseConfig, language) {
+        android.content.res.Configuration(baseConfig).apply { setLocale(java.util.Locale(language.key)) }
+    }
+    val context = androidx.compose.runtime.remember(baseContext, config) {
+        val res = baseContext.createConfigurationContext(config).resources
+        object : android.content.ContextWrapper(baseContext) {
+            override fun getResources(): android.content.res.Resources = res
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides language,
+        androidx.compose.ui.platform.LocalConfiguration provides config,
+        LocalContext provides context,
+        content = content,
+    )
 }
 
 private const val DESIGN_WIDTH_DP = 1800f
@@ -93,7 +120,11 @@ private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     ) { destination ->
                         Box(Modifier.fillMaxSize()) {
                             when (destination) {
-                                TopLevelDestination.Home -> DashboardRoute(onOpenInspector = { onAction(ShellAction.Select(TopLevelDestination.Inspector)) })
+                                TopLevelDestination.Home -> DashboardRoute(
+                                    onOpenInspector = { onAction(ShellAction.Select(TopLevelDestination.Inspector)) },
+                                    language = state.language,
+                                    onToggleLanguage = { onAction(ShellAction.ToggleLanguage) },
+                                )
                                 TopLevelDestination.Update -> UpdateRoute()
                                 TopLevelDestination.Trends -> TrendsRoute()
                                 TopLevelDestination.Charging -> ChargingRoute()

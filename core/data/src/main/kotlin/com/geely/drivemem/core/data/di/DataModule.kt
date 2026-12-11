@@ -29,6 +29,8 @@ import com.geely.drivemem.core.data.daily.DefaultDailyRepository
 import com.geely.drivemem.core.data.home.PackageManagerShortcutsRepository
 import com.geely.drivemem.core.data.home.ShortcutsRepository
 import com.geely.drivemem.core.data.home.SystemVolumeRepository
+import com.geely.drivemem.core.data.home.BatteryBroadcastVoltageRepository
+import com.geely.drivemem.core.data.home.SupplyVoltageRepository
 import com.geely.drivemem.core.data.home.VolumeRepository
 import dagger.Binds
 import dagger.Module
@@ -51,6 +53,8 @@ internal interface DataModule {
     @Binds fun bindsVhalInspectorRepository(impl: DefaultVhalInspectorRepository): VhalInspectorRepository
     @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository
     @Binds fun bindsVolumeRepository(impl: SystemVolumeRepository): VolumeRepository
+
+    @Binds fun bindsSupplyVoltageRepository(impl: BatteryBroadcastVoltageRepository): SupplyVoltageRepository
     @Binds fun bindsShortcutsRepository(impl: PackageManagerShortcutsRepository): ShortcutsRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

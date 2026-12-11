@@ -6,6 +6,7 @@ import com.geely.drivemem.core.data.dashboard.DashboardRepository
 import com.geely.drivemem.core.data.weather.WeatherRepository
 import com.geely.drivemem.core.data.home.ShortcutsRepository
 import com.geely.drivemem.core.data.home.VolumeRepository
+import com.geely.drivemem.core.data.home.SupplyVoltageRepository
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,7 @@ class DashboardViewModel @Inject constructor(
     private val weather: WeatherRepository,
     private val volumeRepository: VolumeRepository,
     private val shortcuts: ShortcutsRepository,
+    supplyVoltage: SupplyVoltageRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -38,6 +40,10 @@ class DashboardViewModel @Inject constructor(
     /** Media volume, kept in sync while the Home tab is on screen. */
     val volume: StateFlow<VolumeState> = volumeRepository.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VolumeState())
+
+    /** 12 V supply voltage for the header chip; null hides the chip. */
+    val supplyVolts: StateFlow<Double?> = supplyVoltage.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var loadJob: Job? = null
     private var volumeJob: Job? = null

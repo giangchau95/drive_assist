@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Cập nhật phần mềm</string>
+    <string name="update_installed">Đã cài: %1$s  (bản %2$d)</string>
+    <string name="update_helper_installed">ModeHelper: bản %1$d</string>
+    <string name="update_helper_missing">ModeHelper: chưa cài</string>
+    <string name="update_checking">Đang kiểm tra cập nhật…</string>
+    <string name="update_available">Có phiên bản mới: %1$s</string>
+    <string name="update_latest">Bạn đang dùng phiên bản mới nhất.</string>
+    <string name="update_check_failed">Không kiểm tra được: %1$s</string>
+    <string name="update_installing">Đang tải và cài đặt… Drive Assist sẽ tự khởi động lại.</string>
+    <string name="update_install_timeout">Vẫn chưa cập nhật. Có thể cài đặt bị lỗi, hãy thử lại.</string>
+    <string name="update_uninstalling">Đang gỡ cài đặt… ứng dụng sẽ đóng.</string>
+    <string name="update_whats_new">Có gì mới</string>
+    <string name="update_action_check">Kiểm tra cập nhật</string>
+    <string name="update_action_install">Cập nhật ngay</string>
+    <string name="update_action_uninstall">Gỡ tất cả</string>
+    <string name="update_action_cancel">Huỷ</string>
+    <string name="update_uninstall_title">Gỡ toàn bộ?</string>
+    <string name="update_uninstall_message">Thao tác này gỡ Drive Assist và ModeHelper khỏi xe và xoá toàn bộ số liệu đã ghi. Không thể hoàn tác.</string>
+    <string name="update_device_title">Màn hình xe</string>
+    <string name="update_device_display">Màn hình: %1$d × %2$d px · %3$d dpi (×%4$s) · %5$d × %6$d dp</string>
+
+    <string name="helper_title">Có bản cập nhật ModeHelper</string>
+    <string name="helper_message">Có ModeHelper mới hơn. Đây là dịch vụ chạy nền cài bản cập nhật Drive Assist và các ứng dụng từ mục Ứng dụng.\n\nCập nhật ngay? Chỉ mất vài giây và không đụng tới gì khác trên xe. Chỉ cập nhật được khi xe đang ở P và không sạc.</string>
+    <string name="helper_later">Để sau</string>
+    <string name="helper_update">Cập nhật ModeHelper</string>
+    <string name="helper_started">Đang cập nhật ModeHelper… vài giây nữa nó sẽ tự khởi động lại.</string>
+
+    <string name="ota_blocked_not_parked">Bị chặn: xe không ở số P.</string>
+    <string name="ota_blocked_charging">Bị chặn: xe đang sạc. Hãy cập nhật sau khi sạc xong.</string>
+    <string name="ota_blocked_unknown">Bị chặn: chưa biết trạng thái số P và sạc.</string>
+    <string name="ota_invalid_url">Đường dẫn cập nhật không hợp lệ.</string>
+    <string name="ota_no_helper_update">Không có bản cập nhật ModeHelper.</string>
+    <string name="ota_helper_missing">Chưa cài ModeHelper. Hãy chạy bộ cài Drive Assist một lần.</string>
+    <string name="ota_helper_missing_uninstall">Chưa cài ModeHelper. Hãy gỡ ứng dụng trong Cài đặt > Ứng dụng.</string>
+    <string name="ota_helper_outdated_uninstall">ModeHelper đã cũ. Hãy chạy bộ cài Drive Assist một lần, hoặc gỡ ứng dụng trong Cài đặt > Ứng dụng.</string>
+    <string name="ota_broadcast_failed">Không liên lạc được với ModeHelper: %1$s</string>
+</resources>
