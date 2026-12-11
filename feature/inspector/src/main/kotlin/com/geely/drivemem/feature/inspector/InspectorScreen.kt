@@ -57,6 +57,7 @@ fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Un
     Column(modifier.fillMaxSize()) {
         DaScreenHeader("HAL Inspector", subtitle = uiState.summary) {
             DaButton(tr("Save report", "Lưu báo cáo"), { onAction(InspectorAction.Export) }, enabled = uiState.report?.connected == true)
+            DaButton(tr("Mark", "Ghi mốc"), { onAction(InspectorAction.Mark) }, enabled = uiState.report?.connected == true && !uiState.loading)
             DaButton(if (uiState.loading) tr("Reading…", "Đang đọc…") else tr("Read again", "Đọc lại"), { onAction(InspectorAction.Scan) }, enabled = !uiState.loading)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
