@@ -108,16 +108,12 @@ fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier
             )
         }
         val o = uiState.overview
-        Row(
-            Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
-        ) {
-            BatteryCard(o, Modifier.weight(1f).fillMaxHeight())
-            TimeCard(o, Modifier.weight(1f).fillMaxHeight())
+        // Side by side on the full screen, stacked in split screen.
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = DaBlockGap), weights = listOf(1f, 1f), equalHeight = true) { i, m ->
+            if (i == 0) BatteryCard(o, m) else TimeCard(o, m)
         }
-        Row(Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-            SessionsCard(uiState, onAction, nowMs, Modifier.weight(1f).fillMaxHeight())
-            HourlyCard(uiState, Modifier.weight(1f).fillMaxHeight())
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = DaBlockGap), weights = listOf(1f, 1f), equalHeight = true) { i, m ->
+            if (i == 0) SessionsCard(uiState, onAction, nowMs, m) else HourlyCard(uiState, m)
         }
         Spacer(Modifier.height(24.dp))
     }

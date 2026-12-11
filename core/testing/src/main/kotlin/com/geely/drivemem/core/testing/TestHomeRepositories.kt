@@ -59,3 +59,10 @@ class TestHomeSettingsRepository : com.geely.drivemem.core.data.home.HomeSetting
         _layout.value = value
     }
 }
+
+class TestVehicleStatusRepository(
+    initial: com.geely.drivemem.core.model.home.VehicleStatus = com.geely.drivemem.core.model.home.VehicleStatus(),
+) : com.geely.drivemem.core.data.home.VehicleStatusRepository {
+    val state = MutableStateFlow(initial)
+    override fun observe(intervalMs: Long): Flow<com.geely.drivemem.core.model.home.VehicleStatus> = state
+}

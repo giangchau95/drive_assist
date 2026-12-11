@@ -59,7 +59,9 @@ fun UpdateScreen(
     launcherCard: @Composable () -> Unit = {},
 ) {
     val spacing = DaTheme.spacing
-    Column(modifier.fillMaxSize()) {
+    // Split screen: the two columns stack and the tab scrolls; the release card keeps a fixed height.
+    val compact = com.geely.drivemem.core.designsystem.layout.LocalCompact.current
+    Column(if (compact) modifier.fillMaxSize().verticalScroll(rememberScrollState()) else modifier.fillMaxSize()) {
     DaScreenHeader(
         title = stringResource(R.string.update_title),
         subtitle = stringResource(
@@ -68,8 +70,11 @@ fun UpdateScreen(
             uiState.installed.appVersionCode,
         ),
     )
-    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-        DaCard(modifier = Modifier.weight(1.6f).fillMaxWidth()) {
+    com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(
+        modifier = if (compact) Modifier else Modifier.weight(1f),
+        weights = listOf(1.6f, 1f),
+    ) { slot, m ->
+      if (slot == 0) DaCard(modifier = if (compact) m.height(560.dp) else m.fillMaxWidth()) {
             StatusLine(uiState.status)
             Spacer(Modifier.height(spacing.sm))
             Changelog(uiState.release, Modifier.weight(1f, fill = false))
@@ -91,7 +96,7 @@ fun UpdateScreen(
                 }
             }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+        else Column(modifier = m, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
             DeviceCard(uiState.installed, display)
             launcherCard()
             DaCard(modifier = Modifier.fillMaxWidth()) {

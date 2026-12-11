@@ -60,14 +60,29 @@ internal fun HomeHeader(
     arranging: Boolean = false,
     onToggleArrange: () -> Unit = {},
     onResetLayout: () -> Unit = {},
+    compact: Boolean = false,
 ) {
+    // Narrow window: the chips go on their own line under the title.
+    if (compact) {
+        Column(modifier.fillMaxWidth().padding(bottom = DaBlockGap)) {
+            HeaderTitle(nowMs, version, language, onOpenInspector, Modifier.fillMaxWidth())
+            HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout, Modifier.padding(top = 10.dp))
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().padding(bottom = DaBlockGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        HeaderTitle(nowMs, version, language, onOpenInspector, Modifier.weight(1f))
+        HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout)
+    }
+}
+
+@Composable
+private fun HeaderTitle(nowMs: Long, version: String, language: AppLanguage, onOpenInspector: () -> Unit, modifier: Modifier) {
         Column(
-            Modifier
-                .weight(1f)
+            modifier
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenInspector() }) },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,14 +98,26 @@ internal fun HomeHeader(
                 color = DaTheme.colors.textDim,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+}
+
+@Composable
+private fun HeaderChips(
+    nowMs: Long,
+    supplyVolts: Double?,
+    language: AppLanguage,
+    onToggleLanguage: () -> Unit,
+    arranging: Boolean,
+    onToggleArrange: () -> Unit,
+    onResetLayout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (arranging) TextChip(tr("Default", "Mặc định"), highlighted = false, onClick = onResetLayout)
             TextChip(if (arranging) tr("Done", "Xong") else tr("⇄ Arrange", "⇄ Sắp xếp"), highlighted = arranging, onClick = onToggleArrange)
             if (supplyVolts != null) BatteryChip(supplyVolts)
             ClockChip(nowMs)
             LanguageSwitch(language, onToggleLanguage)
         }
-    }
 }
 
 /** "Drive Assist" in a slanted, gradient wordmark: the app's name styled like a logo. */
