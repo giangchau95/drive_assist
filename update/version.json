@@ -1,8 +1,8 @@
 {
-  "versionCode": 29949894,
-  "versionName": "1.8.1-29949894",
+  "versionCode": 29949930,
+  "versionName": "1.8.2-29949930",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.1: GeelyOS-style look. Home redesigned: Weather (tap for hourly and 7-day forecast), Drive & Battery in one card with a battery bar coloured by level and coloured gears, a Volume card that sets the media volume, and an Apps card to pin and open your apps. The layout now scales to the screen. HAL Inspector: long-press the Home title."
+  "changelog": "Drive Assist 1.8.2: new Home header with the Drive Assist logo, 12V battery voltage, a clock and an EN/VI switch. The whole app is now available in Vietnamese. The Weather card is narrower and Drive & Battery wider. The Apps card now finds Apple CarPlay, Android Auto and other phone link apps and lists them first."
 }

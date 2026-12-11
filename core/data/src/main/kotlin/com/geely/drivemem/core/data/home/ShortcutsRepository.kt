@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import com.geely.drivemem.core.common.DaDispatchers
 import com.geely.drivemem.core.common.Dispatcher
 import com.geely.drivemem.core.model.home.LauncherApp
+import com.geely.drivemem.core.model.home.ProjectionApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,14 +42,24 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
 
     override suspend fun launchable(): List<LauncherApp> = withContext(io) {
         val pm = context.packageManager
-        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        pm.queryIntentActivities(main, 0)
+        // Launcher entries, plus INFO entries: some head-unit system apps (phone projection
+        // among them) only declare those, and getLaunchIntentForPackage opens either.
+        val found = LAUNCH_CATEGORIES.flatMap { cat ->
+            runCatching { pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(cat), 0) }.getOrDefault(emptyList())
+        }
             .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
             .filter { it.first != context.packageName }
             .distinctBy { it.first }
-            .map { LauncherApp(it.first, it.second) }
-            .sortedBy { it.label.lowercase() }
+            .map { (p, l) -> LauncherApp(p, l, ProjectionApps.matches(p, l)) }
+        // Known projection apps with no such entry still show when they have any launch intent.
+        val extra = ProjectionApps.KNOWN
+            .filter { p -> found.none { it.packageName == p } && pm.getLaunchIntentForPackage(p) != null }
+            .mapNotNull { p -> label(p)?.let { LauncherApp(p, it, projection = true) } }
+        (found + extra).sortedWith(compareBy<LauncherApp>({ !it.projection }, { it.label.lowercase() }))
     }
+
+    private fun label(p: String): String? =
+        runCatching { context.packageManager.let { pm -> pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } }.getOrNull()
 
     override fun setPinned(packages: List<String>) {
         prefs.edit().putString(KEY, packages.distinct().joinToString(",")).apply()
@@ -56,7 +67,15 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
     }
 
     override fun launch(packageName: String): Boolean {
-        val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        val pm = context.packageManager
+        val intent = pm.getLaunchIntentForPackage(packageName)
+            ?: LAUNCH_CATEGORIES.firstNotNullOfOrNull { cat ->
+                val probe = Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(packageName)
+                pm.queryIntentActivities(probe, 0).firstOrNull()?.activityInfo?.let { a ->
+                    Intent(Intent.ACTION_MAIN).addCategory(cat).setClassName(a.packageName, a.name)
+                }
+            }
+            ?: return false
         return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 
@@ -67,12 +86,13 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
         val pm = context.packageManager
         return packages.distinct().map { p ->
             val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrNull()
-            LauncherApp(p, label ?: p)
+            LauncherApp(p, label ?: p, ProjectionApps.matches(p, label.orEmpty()))
         }
     }
 
     private companion object {
         const val FILE = "home_prefs"
         const val KEY = "pinned_apps"
+        val LAUNCH_CATEGORIES = listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_INFO, Intent.CATEGORY_CAR_MODE)
     }
 }

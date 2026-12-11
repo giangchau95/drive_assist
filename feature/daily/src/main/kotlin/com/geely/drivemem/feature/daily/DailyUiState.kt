@@ -54,7 +54,7 @@ object DailyText {
     private fun time(ms: Long) = SimpleDateFormat("HH:mm", Locale.US).format(Date(ms))
 
     /** "08:15 – 09:02" or "08:15 – in progress". */
-    fun timeRange(s: DaySession): String = time(s.startMs) + " – " + if (s.endMs > 0) time(s.endMs) else "in progress"
+    fun timeRange(s: DaySession): String = time(s.startMs) + " – " + if (s.endMs > 0) time(s.endMs) else com.geely.drivemem.core.model.tx("in progress", "đang diễn ra")
 
     /** "1h 05m" / "12m" (DailyStatsProvider.formatDuration). */
     fun duration(startMs: Long, endMs: Long): String {
@@ -68,13 +68,16 @@ object DailyText {
     fun gap(ms: Long): String {
         val min = ms / 60_000
         val h = min / 60
-        return "Parked " + if (h > 0) String.format(Locale.US, "%dh %02dmin", h, min % 60) else "${min % 60}min"
+        return com.geely.drivemem.core.model.tx("Parked ", "Đỗ ") + if (h > 0) String.format(Locale.US, "%dh %02dmin", h, min % 60) else "${min % 60}min"
     }
 
     fun summary(sessions: List<DaySession>): String {
         val trips = sessions.count { it is DaySession.Drive }
         val charges = sessions.count { it is DaySession.Charge }
-        return "$trips ${if (trips == 1) "trip" else "trips"} · $charges ${if (charges == 1) "charge" else "charges"}"
+        return com.geely.drivemem.core.model.tx(
+            "$trips ${if (trips == 1) "trip" else "trips"} · $charges ${if (charges == 1) "charge" else "charges"}",
+            "$trips chuyến · $charges lần sạc",
+        )
     }
 
     fun soc(start: Int, end: Int): String = when {
@@ -96,7 +99,7 @@ object DailyText {
     }.getOrDefault(firstDay)
 
     fun monthLabel(firstDay: String): String = runCatching {
-        SimpleDateFormat("MMM", Locale.US).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(firstDay)!!)
+        SimpleDateFormat(com.geely.drivemem.core.model.tx("MMM", "'T'M"), Locale.US).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(firstDay)!!)
     }.getOrDefault(firstDay)
 
     fun capitalized(s: String) = s.replaceFirstChar { it.uppercase() }
@@ -104,6 +107,6 @@ object DailyText {
     /** Older days keep only their daily_stat totals. */
     fun noDetails(date: String, nowMs: Long): String {
         val ms = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!.time }.getOrDefault(-1L)
-        return if (ms in 1 until nowMs - 90 * 86_400_000L) "Details unavailable — older than 90 days" else "No session details for this day."
+        return if (ms in 1 until nowMs - 90 * 86_400_000L) com.geely.drivemem.core.model.tx("Details unavailable — older than 90 days", "Không còn chi tiết, quá 90 ngày") else com.geely.drivemem.core.model.tx("No session details for this day.", "Không có chi tiết phiên cho ngày này.")
     }
 }

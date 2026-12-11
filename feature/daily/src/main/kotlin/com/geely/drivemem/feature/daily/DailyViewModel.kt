@@ -171,7 +171,7 @@ class DailyViewModel @Inject constructor(
         val s = action.session
         if (s.inProgress || s.chargeId <= 0) return
         if (vehicle.state.value.parked != true) {
-            _uiState.update { it.copy(notice = "Cost can only be entered while parked.") }
+            _uiState.update { it.copy(notice = com.geely.drivemem.core.model.tx("Cost can only be entered while parked.", "Chỉ nhập chi phí được khi xe đang đỗ.")) }
             return
         }
         viewModelScope.launch {

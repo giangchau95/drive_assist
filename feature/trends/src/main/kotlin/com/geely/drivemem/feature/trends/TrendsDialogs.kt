@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.trends
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,15 +31,15 @@ import kotlin.math.abs
 fun MonthSummaryDialog(summary: MonthSummary, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         DaCard(Modifier.width(640.dp)) {
-            Text("Monthly summary", style = DaTheme.typography.title, color = DaTheme.colors.text)
+            Text(tr("Monthly summary", "Tổng kết tháng"), style = DaTheme.typography.title, color = DaTheme.colors.text)
             Text(summary.name, style = DaTheme.typography.headline, color = DaTheme.colors.accent)
             val text = MonthSummaryText.of(summary)
-            SummaryRow("Distance driven", text.distance, text.distanceSub)
-            SummaryRow("Charging cost", text.cost, text.costSub)
-            SummaryRow("Charging sessions", text.sessions, text.sessionsSub)
+            SummaryRow(tr("Distance driven", "Quãng đường đã đi"), text.distance, text.distanceSub)
+            SummaryRow(tr("Charging cost", "Chi phí sạc"), text.cost, text.costSub)
+            SummaryRow(tr("Charging sessions", "Số lần sạc"), text.sessions, text.sessionsSub)
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                DaButton("Close", onClose, style = DaButtonStyle.Primary)
+                DaButton(tr("Close", "Đóng"), onClose, style = DaButtonStyle.Primary)
             }
         }
     }
@@ -62,7 +64,7 @@ data class MonthSummaryText(
         fun of(s: MonthSummary): MonthSummaryText {
             val perKm = if (s.cost > 0 && s.km >= 1.0) String.format(Locale.US, "%,.0f đ/km", s.cost / s.km) else ""
             val costSub = if (s.cost <= 0) {
-                "Enter DC prices in Charging history to complete this"
+                com.geely.drivemem.core.model.tx("Enter DC prices in Charging history to complete this", "Nhập giá sạc DC trong Lịch sử sạc để hoàn thiện")
             } else {
                 perKm + if (s.hasPrev) change(s.cost, s.prevCost) else ""
             }
@@ -73,9 +75,9 @@ data class MonthSummaryText(
                 costSub = costSub,
                 sessions = String.format(Locale.US, "%d  ·  %.0f kWh", s.charges, s.kwhCharged),
                 sessionsSub = when {
-                    s.fullCharges == 1 -> "1 full charge to 100%"
-                    s.fullCharges > 1 -> "${s.fullCharges} full charges to 100%"
-                    else -> "No charge to 100% this month"
+                    s.fullCharges == 1 -> com.geely.drivemem.core.model.tx("1 full charge to 100%", "1 lần sạc đầy 100%")
+                    s.fullCharges > 1 -> com.geely.drivemem.core.model.tx("${s.fullCharges} full charges to 100%", "${s.fullCharges} lần sạc đầy 100%")
+                    else -> com.geely.drivemem.core.model.tx("No charge to 100% this month", "Tháng này chưa sạc đầy 100%")
                 },
             )
         }
@@ -83,8 +85,8 @@ data class MonthSummaryText(
         fun change(cur: Double, prev: Double): String {
             if (prev <= 0) return ""
             val pct = (cur - prev) / prev * 100.0
-            if (abs(pct) < 0.5) return "  (same as the month before)"
-            return String.format(Locale.US, "  (%s%.0f%% vs the month before)", if (pct > 0) "▲ " else "▼ ", abs(pct))
+            if (abs(pct) < 0.5) return com.geely.drivemem.core.model.tx("  (same as the month before)", "  (bằng tháng trước)")
+            return String.format(Locale.US, com.geely.drivemem.core.model.tx("  (%s%.0f%% vs the month before)", "  (%s%.0f%% so với tháng trước)"), if (pct > 0) "▲ " else "▼ ", abs(pct))
         }
     }
 }
@@ -93,17 +95,24 @@ data class MonthSummaryText(
 @Composable
 fun FullChargeReminderDialog(status: FullChargeStatus, onRemindTomorrow: () -> Unit, onOk: () -> Unit) {
     val first = if (status.lastFullMs > 0) {
-        "${status.daysSince} days since the last 100% charge (${FullChargeText.dateText(status.lastFullMs)})."
+        tr(
+            "${status.daysSince} days since the last 100% charge (${FullChargeText.dateText(status.lastFullMs)}).",
+            "Đã ${status.daysSince} ngày từ lần sạc đầy 100% gần nhất (${FullChargeText.dateText(status.lastFullMs)}).",
+        )
     } else {
-        "No 100% charge recorded in the last ${status.daysSince} days."
+        tr("No 100% charge recorded in the last ${status.daysSince} days.", "Chưa sạc đầy 100% trong ${status.daysSince} ngày qua.")
     }
     DaDialog(
-        title = "Time for a full charge",
-        message = first + "\n\nAn LFP battery should be charged to 100% at least once or twice a month. It lets the " +
-            "battery system recalibrate, so the percentage and range stay accurate. Charge to 100% the next time you plug in.",
+        title = tr("Time for a full charge", "Đến lúc sạc đầy"),
+        message = first + tr(
+            "\n\nAn LFP battery should be charged to 100% at least once or twice a month. It lets the " +
+                "battery system recalibrate, so the percentage and range stay accurate. Charge to 100% the next time you plug in.",
+            "\n\nPin LFP nên được sạc đầy 100% ít nhất một hai lần mỗi tháng để hệ thống pin tự hiệu chỉnh, " +
+                "giúp phần trăm pin và quãng đường chính xác. Hãy sạc đầy 100% ở lần cắm sạc tới.",
+        ),
         onDismiss = onOk,
     ) {
-        DaButton("Remind me tomorrow", onRemindTomorrow)
+        DaButton(tr("Remind me tomorrow", "Nhắc lại ngày mai"), onRemindTomorrow)
         DaButton("OK", onOk, style = DaButtonStyle.Primary)
     }
 }

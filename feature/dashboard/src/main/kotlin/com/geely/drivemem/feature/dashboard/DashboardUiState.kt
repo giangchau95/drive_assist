@@ -1,6 +1,7 @@
 package com.geely.drivemem.feature.dashboard
 
 import com.geely.drivemem.core.model.dashboard.DashboardSummary
+import com.geely.drivemem.core.model.AppLanguage
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.home.LauncherApp
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
@@ -51,22 +52,41 @@ internal object DashboardText {
     }
     fun vnd(v: Double): String = String.format(Locale.US, "%,.0f đ", v)
     fun temp(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.0f°", v)
-    fun dateTime(ms: Long): String = SimpleDateFormat("d MMM, HH:mm", Locale.US).format(Date(ms))
-    fun headerDate(ms: Long): String = SimpleDateFormat("EEEE, d MMMM", Locale.US).format(Date(ms))
+    fun dateTime(ms: Long, lang: AppLanguage = AppLanguage.English): String =
+        if (lang == AppLanguage.Vietnamese) SimpleDateFormat("HH:mm, d/M", Locale.US).format(Date(ms))
+        else SimpleDateFormat("d MMM, HH:mm", Locale.US).format(Date(ms))
 
-    fun gearName(g: String?): String = when (g) {
-        "P" -> "Park"
-        "R" -> "Reverse"
-        "N" -> "Neutral"
-        "D" -> "Drive"
-        null -> "No car data"
-        else -> "Gear $g"
+    /** "Friday, 11 December" / "Thứ Sáu, 11 tháng 12". */
+    fun headerDate(ms: Long, lang: AppLanguage = AppLanguage.English): String {
+        if (lang != AppLanguage.Vietnamese) return SimpleDateFormat("EEEE, d MMMM", Locale.US).format(Date(ms))
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = ms }
+        val dow = VI_WEEKDAYS[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        return "$dow, ${cal.get(java.util.Calendar.DAY_OF_MONTH)} tháng ${cal.get(java.util.Calendar.MONTH) + 1}"
     }
 
-    fun chargeState(live: LiveCar): String = when {
-        live.charging == true -> "Charging"
-        live.plugged == true -> "Plugged in"
-        live.socPct == null -> "Waiting for the car"
-        else -> "Not charging"
+    /** Sunday first, as Calendar.DAY_OF_WEEK counts. */
+    val VI_WEEKDAYS = listOf("Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
+    val VI_WEEKDAYS_SHORT = listOf("CN", "T2", "T3", "T4", "T5", "T6", "T7")
+
+    fun gearName(g: String?, lang: AppLanguage = AppLanguage.English): String {
+        val vi = lang == AppLanguage.Vietnamese
+        return when (g) {
+            "P" -> if (vi) "Đỗ xe" else "Park"
+            "R" -> if (vi) "Số lùi" else "Reverse"
+            "N" -> if (vi) "Số mo" else "Neutral"
+            "D" -> if (vi) "Số tiến" else "Drive"
+            null -> if (vi) "Chưa có dữ liệu xe" else "No car data"
+            else -> if (vi) "Số $g" else "Gear $g"
+        }
+    }
+
+    fun chargeState(live: LiveCar, lang: AppLanguage = AppLanguage.English): String {
+        val vi = lang == AppLanguage.Vietnamese
+        return when {
+            live.charging == true -> if (vi) "Đang sạc" else "Charging"
+            live.plugged == true -> if (vi) "Đã cắm sạc" else "Plugged in"
+            live.socPct == null -> if (vi) "Đang chờ xe" else "Waiting for the car"
+            else -> if (vi) "Không sạc" else "Not charging"
+        }
     }
 }

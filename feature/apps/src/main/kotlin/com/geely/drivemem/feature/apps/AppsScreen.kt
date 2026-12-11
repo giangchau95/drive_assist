@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.apps
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -87,8 +89,8 @@ fun AppsScreen(
 ) {
     val columns = columnsFor(LocalConfiguration.current.screenWidthDp)
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DaScreenHeader("Apps", subtitle = uiState.hint) {
-            IconSquare(R.drawable.ic_refresh, "Refresh", DaTheme.colors.text, size = 62, enabled = !uiState.loading) {
+        DaScreenHeader(tr("Apps", "Ứng dụng"), subtitle = uiState.hint) {
+            IconSquare(R.drawable.ic_refresh, tr("Refresh", "Làm mới"), DaTheme.colors.text, size = 62, enabled = !uiState.loading) {
                 onAction(AppsAction.Refresh)
             }
         }
@@ -106,23 +108,27 @@ fun AppsScreen(
     }
     uiState.confirmUninstall?.let { card ->
         DaDialog(
-            title = "Uninstall ${card.app.name}?",
-            message = "The app and its data will be removed from the car.",
+            title = tr("Uninstall ${card.app.name}?", "Gỡ ${card.app.name}?"),
+            message = tr("The app and its data will be removed from the car.", "Ứng dụng và dữ liệu của nó sẽ bị xoá khỏi xe."),
             onDismiss = { onAction(AppsAction.DismissUninstall) },
         ) {
-            DaButton("Cancel", { onAction(AppsAction.DismissUninstall) })
-            DaButton("Uninstall", { onAction(AppsAction.ConfirmUninstall) }, style = DaButtonStyle.Danger)
+            DaButton(tr("Cancel", "Huỷ"), { onAction(AppsAction.DismissUninstall) })
+            DaButton(tr("Uninstall", "Gỡ"), { onAction(AppsAction.ConfirmUninstall) }, style = DaButtonStyle.Danger)
         }
     }
     if (uiState.helperPrompt) {
         DaDialog(
-            title = "Update ModeHelper?",
-            message = "The Apps tab needs a newer ModeHelper, the background service that installs apps. " +
-                "It takes a few seconds. Update now?",
+            title = tr("Update ModeHelper?", "Cập nhật ModeHelper?"),
+            message = tr(
+                "The Apps tab needs a newer ModeHelper, the background service that installs apps. " +
+                    "It takes a few seconds. Update now?",
+                "Mục Ứng dụng cần ModeHelper mới hơn, dịch vụ chạy nền dùng để cài ứng dụng. " +
+                    "Chỉ mất vài giây. Cập nhật ngay?",
+            ),
             onDismiss = { onAction(AppsAction.HelperLater) },
         ) {
-            DaButton("Later", { onAction(AppsAction.HelperLater) })
-            DaButton("Update", { onAction(AppsAction.HelperUpdate) }, style = DaButtonStyle.Primary)
+            DaButton(tr("Later", "Để sau"), { onAction(AppsAction.HelperLater) })
+            DaButton(tr("Update", "Cập nhật"), { onAction(AppsAction.HelperUpdate) }, style = DaButtonStyle.Primary)
         }
     }
 }
@@ -221,17 +227,17 @@ private fun CardButtons(card: AppCard, onAction: (AppsAction) -> Unit, modifier:
     val pkg = card.app.pkg
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         when {
-            card.working -> CardButton("Working…", primary = false, enabled = false, modifier = Modifier.weight(1f)) {}
+            card.working -> CardButton(tr("Working…", "Đang xử lý…"), primary = false, enabled = false, modifier = Modifier.weight(1f)) {}
             card.isInstalled -> {
                 if (card.hasUpdate) {
-                    CardButton("Update", primary = true, modifier = Modifier.weight(1f)) { onAction(AppsAction.Install(pkg)) }
+                    CardButton(tr("Update", "Cập nhật"), primary = true, modifier = Modifier.weight(1f)) { onAction(AppsAction.Install(pkg)) }
                 }
-                CardButton("Open", primary = !card.hasUpdate, modifier = Modifier.weight(1f)) { onAction(AppsAction.Open(pkg)) }
-                IconSquare(R.drawable.ic_trash, "Uninstall", DaTheme.colors.danger, size = 52) {
+                CardButton(tr("Open", "Mở"), primary = !card.hasUpdate, modifier = Modifier.weight(1f)) { onAction(AppsAction.Open(pkg)) }
+                IconSquare(R.drawable.ic_trash, tr("Uninstall", "Gỡ"), DaTheme.colors.danger, size = 52) {
                     onAction(AppsAction.RequestUninstall(pkg))
                 }
             }
-            card.app.hasApk -> CardButton("Install", primary = true, modifier = Modifier.weight(1f)) { onAction(AppsAction.Install(pkg)) }
+            card.app.hasApk -> CardButton(tr("Install", "Cài đặt"), primary = true, modifier = Modifier.weight(1f)) { onAction(AppsAction.Install(pkg)) }
         }
     }
 }

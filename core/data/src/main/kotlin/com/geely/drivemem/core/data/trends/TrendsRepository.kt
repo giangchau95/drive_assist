@@ -122,7 +122,7 @@ internal class DefaultTrendsRepository @Inject constructor(
         ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
         MonthSummary(
             key = KEY.format(month.time),
-            name = SimpleDateFormat("MMMM yyyy", Locale.US).format(month.time),
+            name = SimpleDateFormat(com.geely.drivemem.core.model.tx("MMMM yyyy", "'Tháng' M/yyyy"), Locale.US).format(month.time),
             km = cur.distanceKm,
             kwhCharged = cur.chargeKwh,
             cost = cur.chargeCost,

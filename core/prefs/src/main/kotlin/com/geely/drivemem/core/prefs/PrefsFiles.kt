@@ -16,6 +16,8 @@ object PrefsFiles {
     object Keys {
         const val APPEARANCE = "appearance"
         const val THEME = "theme"
+        /** New in 1.8.2 (the smali build never wrote it). */
+        const val LANGUAGE = "language"
         const val HELPER_SNOOZE_UNTIL = "snooze_until"
     }
 }

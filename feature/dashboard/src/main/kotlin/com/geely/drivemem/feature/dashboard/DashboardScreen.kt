@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.dashboard
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -58,16 +60,20 @@ import java.util.Locale
 fun DashboardRoute(
     onOpenInspector: () -> Unit,
     modifier: Modifier = Modifier,
+    language: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.Default,
+    onToggleLanguage: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val volume by viewModel.volume.collectAsStateWithLifecycle()
+    val supplyVolts by viewModel.supplyVolts.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
     }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val version = androidx.compose.runtime.remember(context) { shortVersion(context) }
     DashboardScreen(
         uiState = uiState,
         live = live,
@@ -86,8 +92,24 @@ fun DashboardRoute(
         },
         modifier = modifier,
         nowMs = minuteClock(),
+        header = HeaderInfo(version, supplyVolts, language, onToggleLanguage),
     )
 }
+
+/** What the Home header shows besides the date. */
+data class HeaderInfo(
+    val version: String = "",
+    val supplyVolts: Double? = null,
+    val language: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.Default,
+    val onToggleLanguage: () -> Unit = {},
+)
+
+/** "v1.8.1" from "1.8.1-29949894". */
+private fun shortVersion(context: android.content.Context): String = runCatching {
+    @Suppress("DEPRECATION")
+    val name = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    name.substringBefore('-').takeIf { it.isNotEmpty() }?.let { "v$it" }.orEmpty()
+}.getOrDefault("")
 
 /** Wall time that changes once a minute, so live updates don't recompose date texts for nothing. */
 @Composable
@@ -109,21 +131,30 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     nowMs: Long,
     volume: VolumeState = VolumeState(),
+    header: HeaderInfo = HeaderInfo(),
 ) {
+    val lang = LocalAppLanguage.current
     // Fixed to one screen (no scrolling): the three rows share the height by weight.
     Column(modifier.fillMaxSize()) {
-        // HAL Inspector is hidden: long-press the header to open it (only needed to read car specs).
-        Box(
-            Modifier.pointerInput(Unit) {
-                detectTapGestures(onLongPress = { onAction(DashboardAction.OpenInspector) })
-            },
-        ) {
-            DaScreenHeader("Home", subtitle = DashboardText.headerDate(nowMs))
-        }
-        Row(Modifier.weight(1.65f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-            WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, Modifier.weight(1f).fillMaxHeight())
-            DriveBatteryCard(live, Modifier.weight(1.75f).fillMaxHeight())
-            VolumeCard(volume, onAction, Modifier.weight(0.62f).fillMaxHeight())
+        // HAL Inspector is hidden: long-press the wordmark to open it (only needed to read car specs).
+        HomeHeader(
+            nowMs = nowMs,
+            version = header.version,
+            supplyVolts = header.supplyVolts,
+            language = header.language,
+            onToggleLanguage = header.onToggleLanguage,
+            onOpenInspector = { onAction(DashboardAction.OpenInspector) },
+        )
+        // Weather is as wide as one stat card below it (Today); Volume keeps its width; the
+        // Drive & Battery card takes the rest.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1.65f).fillMaxWidth()) {
+            val statWidth = (maxWidth - DaBlockGap * 3) / 4
+            val volumeWidth = (maxWidth - DaBlockGap * 2) * (0.62f / 3.37f)
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+                WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, Modifier.width(statWidth).fillMaxHeight())
+                DriveBatteryCard(live, Modifier.weight(1f).fillMaxHeight())
+                VolumeCard(volume, onAction, Modifier.width(volumeWidth).fillMaxHeight())
+            }
         }
         Row(
             Modifier.padding(top = DaBlockGap).weight(1f).fillMaxWidth(),
@@ -132,53 +163,53 @@ fun DashboardScreen(
             val s = uiState.summary
             val today = s?.today
             StatCard(
-                title = "Today",
+                title = tr("Today", "Hôm nay"),
                 value = DashboardText.km(today?.distanceKm),
                 unit = "km",
                 lines = listOf(
-                    "Driving" to (today?.let { DashboardText.duration(it.drivingMinutes) } ?: "—"),
-                    "Efficiency" to (today?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
-                    "Trips" to (today?.sessions?.count { it is DaySession.Drive }?.toString() ?: "—"),
+                    tr("Driving", "Thời gian lái") to (today?.let { DashboardText.duration(it.drivingMinutes) } ?: "—"),
+                    tr("Efficiency", "Tiêu thụ") to (today?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
+                    tr("Trips", "Số chuyến") to (today?.sessions?.count { it is DaySession.Drive }?.toString() ?: "—"),
                 ),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             val month = s?.month
             StatCard(
-                title = "This month",
+                title = tr("This month", "Tháng này"),
                 value = DashboardText.whole(month?.distanceKm),
                 unit = "km",
                 lines = listOf(
-                    "Efficiency" to (month?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
-                    "Charged" to (month?.let { String.format(Locale.US, "%.0f kWh", it.chargeKwh) } ?: "—"),
-                    "Charging cost" to (month?.let { DashboardText.vnd(it.chargeCost) } ?: "—"),
+                    tr("Efficiency", "Tiêu thụ") to (month?.let { DashboardText.efficiency(it.efficiencyKwh100km) + " kWh/100km" } ?: "—"),
+                    tr("Charged", "Đã sạc") to (month?.let { String.format(Locale.US, "%.0f kWh", it.chargeKwh) } ?: "—"),
+                    tr("Charging cost", "Chi phí sạc") to (month?.let { DashboardText.vnd(it.chargeCost) } ?: "—"),
                 ),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             val last = s?.lastCharge
             StatCard(
-                title = "Last charge",
+                title = tr("Last charge", "Lần sạc gần nhất"),
                 value = last?.let { String.format(Locale.US, "+%.1f", it.kwh) } ?: "—",
                 unit = if (last != null) "kWh" else "",
                 lines = listOf(
-                    "When" to (last?.let { DashboardText.dateTime(it.startWallMs) } ?: "No charge in 30 days"),
-                    "Battery" to (last?.let { "${it.socStart}% → ${it.socEnd}%" } ?: "—"),
-                    "Cost" to (last?.cost?.let(DashboardText::vnd) ?: "Not entered"),
+                    tr("When", "Lúc") to (last?.let { DashboardText.dateTime(it.startWallMs, lang) } ?: tr("No charge in 30 days", "Không sạc trong 30 ngày")),
+                    tr("Battery", "Pin") to (last?.let { "${it.socStart}% → ${it.socEnd}%" } ?: "—"),
+                    tr("Cost", "Chi phí") to (last?.cost?.let(DashboardText::vnd) ?: tr("Not entered", "Chưa nhập")),
                 ),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             val full = s?.fullCharge
             StatCard(
-                title = "Full charge (LFP)",
+                title = tr("Full charge (LFP)", "Sạc đầy (LFP)"),
                 value = full?.takeIf { it.lastFullMs > 0 }?.daysSince?.toString() ?: "—",
-                unit = "days ago",
+                unit = tr("days ago", "ngày trước"),
                 valueColor = if (full?.isDue == true) DaTheme.colors.warn else DaTheme.colors.text,
                 lines = listOf(
-                    "Goal" to (full?.let { "every ${it.intervalDays} days" } ?: "—"),
-                    "Status" to when {
+                    tr("Goal", "Mục tiêu") to (full?.let { tr("every ${it.intervalDays} days", "mỗi ${it.intervalDays} ngày") } ?: "—"),
+                    tr("Status", "Trạng thái") to when {
                         full == null -> "—"
-                        full.lastFullMs <= 0 -> "None recorded"
-                        full.isDue -> "Charge to 100% soon"
-                        else -> "OK"
+                        full.lastFullMs <= 0 -> tr("None recorded", "Chưa ghi nhận")
+                        full.isDue -> tr("Charge to 100% soon", "Nên sạc đầy 100%")
+                        else -> tr("OK", "Ổn")
                     },
                 ),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -224,22 +255,31 @@ private fun WeatherCard(
             .clickable(role = androidx.compose.ui.semantics.Role.Button) { onAction(DashboardAction.OpenWeather) },
         contentPadding = PaddingValues(22.dp),
     ) {
-        com.geely.drivemem.core.designsystem.component.DaCardTitle("Weather") {
-            Text("Details ›", style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold), color = c.cool)
+        com.geely.drivemem.core.designsystem.component.DaCardTitle(tr("Weather", "Thời tiết")) {
+            Text(tr("Details ›", "Chi tiết ›"), style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold), color = c.cool)
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             DaWeatherIcon(current?.condition ?: day?.condition ?: com.geely.drivemem.core.model.weather.WeatherCondition.Unknown, size = 72.dp, isDay = current?.isDay ?: true)
             Spacer(Modifier.width(14.dp))
             Column {
                 BigValue(DashboardText.temp(current?.tempC ?: live.outsideTempC), "", size = 48)
-                Text(current?.condition?.label ?: day?.condition?.label ?: "No weather yet", style = DaTheme.typography.label, color = c.text)
+                Text(current?.condition?.label(LocalAppLanguage.current) ?: day?.condition?.label(LocalAppLanguage.current) ?: tr("No weather yet", "Chưa có thời tiết"), style = DaTheme.typography.label, color = c.text)
             }
         }
         Spacer(Modifier.weight(1f).height(10.dp))
+        // Narrow card (one stat column wide): two tiles, rain folds into the second.
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FactTile("Car sensor", DashboardText.temp(live.outsideTempC), Modifier.weight(1f))
-            FactTile("Today", day?.tempRange ?: "—", Modifier.weight(1f))
-            FactTile("Rain", day?.precipitationMm?.let { String.format(Locale.US, "%.0f mm", it) } ?: "—", Modifier.weight(0.8f))
+            FactTile(tr("Car sensor", "Cảm biến xe"), DashboardText.temp(live.outsideTempC), Modifier.weight(1f))
+            FactTile(tr("Today", "Hôm nay"), day?.tempRange ?: "—", Modifier.weight(1.15f))
+        }
+        day?.precipitationMm?.takeIf { it >= 0.5 }?.let {
+            Text(
+                tr("Rain", "Mưa") + String.format(Locale.US, " %.0f mm", it),
+                style = DaTheme.typography.caption,
+                color = c.cool,
+                modifier = Modifier.padding(top = 6.dp),
+                maxLines = 1,
+            )
         }
         TimeZoneLine(weather.timeZone, nowMs, onAction)
     }

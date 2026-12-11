@@ -2,6 +2,7 @@ package com.geely.drivemem.core.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.geely.drivemem.core.model.AppLanguage
 import com.geely.drivemem.core.model.Appearance
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
@@ -15,6 +16,9 @@ import javax.inject.Singleton
 interface UserPrefs {
     val appearance: Flow<Appearance>
     fun setAppearance(value: Appearance)
+
+    val language: Flow<AppLanguage>
+    fun setLanguage(value: AppLanguage)
 
     fun helperSnoozeUntilMs(): Long
     fun setHelperSnoozeUntilMs(value: Long)
@@ -34,6 +38,14 @@ internal class SharedPreferencesUserPrefs @Inject constructor(
 
     override fun setAppearance(value: Appearance) {
         main.edit().putString(PrefsFiles.Keys.APPEARANCE, value.key).apply()
+    }
+
+    override val language: Flow<AppLanguage> = main.observe(PrefsFiles.Keys.LANGUAGE) {
+        AppLanguage.fromKey(getString(PrefsFiles.Keys.LANGUAGE, null))
+    }
+
+    override fun setLanguage(value: AppLanguage) {
+        main.edit().putString(PrefsFiles.Keys.LANGUAGE, value.key).apply()
     }
 
     override fun helperSnoozeUntilMs(): Long = helper.getLong(PrefsFiles.Keys.HELPER_SNOOZE_UNTIL, 0L)

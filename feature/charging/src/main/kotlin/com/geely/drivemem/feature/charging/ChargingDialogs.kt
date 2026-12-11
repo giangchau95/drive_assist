@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.charging
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,7 +73,7 @@ fun ChargeCostDialog(
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         DaCard(Modifier.width(820.dp)) {
-            Text("Charge Cost", style = DaTheme.typography.title, color = DaTheme.colors.text)
+            Text(tr("Charge Cost", "Chi phí sạc"), style = DaTheme.typography.title, color = DaTheme.colors.text)
             val range = if (session.socStart < 0 || session.socEnd < 0) "" else "${session.socStart}% ➔ ${session.socEnd}%"
             Text(
                 String.format(Locale.US, "+%.1f kWh  •  %s", session.kwh, range),
@@ -85,7 +87,7 @@ fun ChargeCostDialog(
                     val s = ChargeLabels.groupDigits(ChargeLabels.valueFromText(v.text))
                     field = TextFieldValue(s, TextRange(s.length))
                 },
-                placeholder = { Text("Total cost in VND (e.g. 150,000)") },
+                placeholder = { Text(tr("Total cost in VND (e.g. 150,000)", "Tổng tiền (VND, vd. 150,000)")) },
                 singleLine = true,
                 textStyle = DaTheme.typography.title.copy(color = DaTheme.colors.text),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -98,18 +100,18 @@ fun ChargeCostDialog(
             )
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                DaButton("Cancel", onDismiss)
+                DaButton(tr("Cancel", "Huỷ"), onDismiss)
                 DaButton("× kWh", {
                     val perKwh = value()
                     onRememberDcPrice(perKwh)
                     setTotal((perKwh * session.kwh).roundToLong())
                 })
                 if (lastDcPrice > 0) {
-                    DaButton("Last price: ${ChargeLabels.groupDigits(lastDcPrice)}/kWh", {
+                    DaButton(tr("Last price: ", "Giá trước: ") + "${ChargeLabels.groupDigits(lastDcPrice)}/kWh", {
                         setTotal((lastDcPrice * session.kwh).roundToLong())
                     })
                 }
-                DaButton("Save", { onSave(value()) }, style = DaButtonStyle.Primary)
+                DaButton(tr("Save", "Lưu"), { onSave(value()) }, style = DaButtonStyle.Primary)
             }
         }
     }
@@ -119,12 +121,12 @@ fun ChargeCostDialog(
 private fun ChargeCurveDialog(d: ChargingDialog.Curve, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         DaCard(Modifier.width(1000.dp)) {
-            Text("Charging power over time", style = DaTheme.typography.title, color = DaTheme.colors.text)
+            Text(tr("Charging power over time", "Công suất sạc theo thời gian"), style = DaTheme.typography.title, color = DaTheme.colors.text)
             val curve = d.curve
             when {
                 curve == null -> Text("…", style = DaTheme.typography.body, color = DaTheme.colors.textDim, modifier = Modifier.padding(vertical = 36.dp))
                 curve.powerKw.isEmpty() -> Text(
-                    "Samples are no longer available for this session.",
+                    tr("Samples are no longer available for this session.", "Không còn dữ liệu mẫu cho phiên sạc này."),
                     style = DaTheme.typography.bodyDim,
                     color = DaTheme.colors.textDim,
                     modifier = Modifier.padding(vertical = 36.dp),
@@ -133,7 +135,7 @@ private fun ChargeCurveDialog(d: ChargingDialog.Curve, onDismiss: () -> Unit) {
                     ChargeCurveChart(curve, d.session.isDcfc, Modifier.padding(top = 12.dp))
                     if (curve.batteryTempC.isEmpty()) {
                         Text(
-                            "No battery-temperature data for this session — the OBD2 dongle wasn't connected.",
+                            tr("No battery-temperature data for this session — the OBD2 dongle wasn't connected.", "Không có nhiệt độ pin cho phiên này (chưa cắm OBD2)."),
                             style = DaTheme.typography.caption,
                             color = DaTheme.colors.textDim,
                             modifier = Modifier.padding(top = 8.dp),
@@ -142,7 +144,7 @@ private fun ChargeCurveDialog(d: ChargingDialog.Curve, onDismiss: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                DaButton("Close", onDismiss, style = DaButtonStyle.Primary)
+                DaButton(tr("Close", "Đóng"), onDismiss, style = DaButtonStyle.Primary)
             }
         }
     }

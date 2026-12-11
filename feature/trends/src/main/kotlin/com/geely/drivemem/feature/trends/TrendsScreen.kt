@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.trends
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,14 +75,15 @@ fun TrendsScreen(
     onAction: (TrendsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val lang = LocalAppLanguage.current
     val spacing = DaTheme.spacing
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DaScreenHeader("Trends", subtitle = uiState.period.subtitle.replaceFirstChar { it.uppercase() }) {
-            DaButton("Last month summary", { onAction(TrendsAction.ShowLastMonth) })
+        DaScreenHeader(tr("Trends", "Xu hướng"), subtitle = tr(uiState.period.subtitle, uiState.period.subtitleVi).replaceFirstChar { it.uppercase() }) {
+            DaButton(tr("Last month summary", "Tổng kết tháng trước"), { onAction(TrendsAction.ShowLastMonth) })
             DaSegmented(
                 options = TrendPeriod.entries,
                 selected = uiState.period,
-                label = { it.label },
+                label = { it.label(lang) },
                 onSelect = { onAction(TrendsAction.SelectPeriod(it)) },
             )
         }
@@ -88,7 +91,7 @@ fun TrendsScreen(
         val series = uiState.series
         Row(horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             ChartCard(
-                title = "Distance driven",
+                title = tr("Distance driven", "Quãng đường đã đi"),
                 head = chart?.distanceHead ?: "…",
                 sub = chart?.distanceSub.orEmpty(),
                 modifier = Modifier.weight(1f),
@@ -96,12 +99,12 @@ fun TrendsScreen(
                 DaBarChart(
                     values = series?.distanceKm.orEmpty(),
                     labels = series?.labels.orEmpty(),
-                    emptyText = if (series == null) "" else "No data yet",
+                    emptyText = if (series == null) "" else tr("No data yet", "Chưa có dữ liệu"),
                     format = DaFormat::whole,
                 )
             }
             ChartCard(
-                title = "Charging cost",
+                title = tr("Charging cost", "Chi phí sạc"),
                 head = chart?.costHead ?: "…",
                 sub = chart?.costSub.orEmpty(),
                 modifier = Modifier.weight(1f),
@@ -109,7 +112,7 @@ fun TrendsScreen(
                 DaBarChart(
                     values = series?.cost.orEmpty(),
                     labels = series?.labels.orEmpty(),
-                    emptyText = if (series == null) "" else "No costs entered yet",
+                    emptyText = if (series == null) "" else tr("No costs entered yet", "Chưa nhập chi phí"),
                     barColor = DaTheme.colors.heat,
                     format = DaFormat::compactVnd,
                 )
@@ -133,7 +136,8 @@ fun TrendsScreen(
     TrendsDialogs(uiState, onAction)
 }
 
-private val TrendPeriod.label: String get() = unit.replaceFirstChar { it.uppercase() }
+private fun TrendPeriod.label(lang: com.geely.drivemem.core.model.AppLanguage): String =
+    (if (lang == com.geely.drivemem.core.model.AppLanguage.Vietnamese) unitVi else unit).replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun ChartCard(
@@ -164,7 +168,7 @@ private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> U
     val status = uiState.fullCharge
     val text = status?.let(FullChargeText::of)
     DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
-        CardTitle("Full charge (LFP battery)")
+        CardTitle(tr("Full charge (LFP battery)", "Sạc đầy (pin LFP)"))
         Text(
             text?.head ?: "…",
             style = DaTheme.typography.title,
@@ -185,11 +189,11 @@ private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> U
             val other = if (status.intervalDays == 30) 15 else 30
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 DaButton(
-                    "Goal: every ${status.intervalDays} days  →  $other",
+                    tr("Goal: every ${status.intervalDays} days  →  $other", "Mục tiêu: mỗi ${status.intervalDays} ngày  →  $other"),
                     { onAction(TrendsAction.ToggleInterval) },
                     Modifier.fillMaxWidth(),
                 )
-                DaButton("I charged to 100% on…", { onAction(TrendsAction.PickFullChargeDate) }, Modifier.fillMaxWidth())
+                DaButton(tr("I charged to 100% on…", "Tôi đã sạc đầy 100% vào…"), { onAction(TrendsAction.PickFullChargeDate) }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -198,7 +202,7 @@ private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> U
 @Composable
 private fun PriceCard(acPrice: Long, onAction: (TrendsAction) -> Unit, modifier: Modifier = Modifier) {
     DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
-        CardTitle("Charging price")
+        CardTitle(tr("Charging price", "Giá sạc"))
         Text(
             "AC: " + DaFormat.vnd(acPrice.toDouble()).replace(" đ", " đ/kWh"),
             style = DaTheme.typography.title,
@@ -206,15 +210,19 @@ private fun PriceCard(acPrice: Long, onAction: (TrendsAction) -> Unit, modifier:
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            "AC sessions are costed automatically. For DC fast charging the price depends on the provider: " +
-                "open Charging history and enter the price per kWh (or the total) for each DC session.",
+            tr(
+                "AC sessions are costed automatically. For DC fast charging the price depends on the provider: " +
+                    "open Charging history and enter the price per kWh (or the total) for each DC session.",
+                "Phiên sạc AC được tính tiền tự động. Sạc nhanh DC thì giá tuỳ nhà cung cấp: " +
+                    "mở Lịch sử sạc và nhập giá mỗi kWh (hoặc tổng tiền) cho từng phiên DC.",
+            ),
             style = DaTheme.typography.bodyDim,
             color = DaTheme.colors.textDim,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DaButton("Change AC price", { onAction(TrendsAction.EditAcPrice) }, Modifier.fillMaxWidth())
-            DaButton("Recalculate AC sessions", { onAction(TrendsAction.AskRecalc) }, Modifier.fillMaxWidth())
+            DaButton(tr("Change AC price", "Đổi giá AC"), { onAction(TrendsAction.EditAcPrice) }, Modifier.fillMaxWidth())
+            DaButton(tr("Recalculate AC sessions", "Tính lại các phiên AC"), { onAction(TrendsAction.AskRecalc) }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -225,20 +233,25 @@ private fun TrendsDialogs(uiState: TrendsUiState, onAction: (TrendsAction) -> Un
     when (val dialog = uiState.dialog) {
         null -> Unit
         TrendsDialog.AcPrice -> DaNumberInputDialog(
-            title = "AC price (VND per kWh)",
+            title = tr("AC price (VND per kWh)", "Giá AC (VND mỗi kWh)"),
             initial = uiState.acPrice.toString(),
             onConfirm = { onAction(TrendsAction.AcPriceEntered(it)) },
             onDismiss = dismiss,
         )
         TrendsDialog.ConfirmRecalc -> DaDialog(
-            title = "Recalculate AC sessions?",
-            message = "The cost of every finished AC session will be replaced by kWh × " +
-                DaFormat.vnd(uiState.acPrice.toDouble()) + ". Costs you typed by hand for AC sessions will be " +
-                "overwritten. DC sessions are not touched.",
+            title = tr("Recalculate AC sessions?", "Tính lại các phiên AC?"),
+            message = tr(
+                "The cost of every finished AC session will be replaced by kWh × " +
+                    DaFormat.vnd(uiState.acPrice.toDouble()) + ". Costs you typed by hand for AC sessions will be " +
+                    "overwritten. DC sessions are not touched.",
+                "Chi phí mọi phiên AC đã xong sẽ được thay bằng kWh × " +
+                    DaFormat.vnd(uiState.acPrice.toDouble()) + ". Chi phí AC bạn nhập tay sẽ bị ghi đè. " +
+                    "Phiên DC không bị ảnh hưởng.",
+            ),
             onDismiss = dismiss,
         ) {
-            DaButton("Cancel", dismiss)
-            DaButton("Recalculate", { onAction(TrendsAction.ConfirmRecalc) }, style = DaButtonStyle.Primary)
+            DaButton(tr("Cancel", "Huỷ"), dismiss)
+            DaButton(tr("Recalculate", "Tính lại"), { onAction(TrendsAction.ConfirmRecalc) }, style = DaButtonStyle.Primary)
         }
         TrendsDialog.FullChargeDate -> FullChargeDatePicker(
             onPicked = { onAction(TrendsAction.FullChargeDatePicked(it)) },
@@ -264,7 +277,7 @@ private fun FullChargeDatePicker(onPicked: (Long) -> Unit, onDismiss: () -> Unit
                 state.selectedDateMillis?.let { onPicked(utcDayToLocalMidnight(it)) } ?: onDismiss()
             }, style = DaButtonStyle.Primary)
         },
-        dismissButton = { DaButton("Cancel", onDismiss) },
+        dismissButton = { DaButton(tr("Cancel", "Huỷ"), onDismiss) },
     ) {
         DatePicker(state = state)
     }

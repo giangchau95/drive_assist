@@ -31,6 +31,8 @@ class OtaUpdateRepositoryTest {
         var snooze = 0L
         override val appearance: Flow<Appearance> = flowOf(Appearance.Dark)
         override fun setAppearance(value: Appearance) = Unit
+        override val language: Flow<com.geely.drivemem.core.model.AppLanguage> = flowOf(com.geely.drivemem.core.model.AppLanguage.English)
+        override fun setLanguage(value: com.geely.drivemem.core.model.AppLanguage) = Unit
         override fun helperSnoozeUntilMs() = snooze
         override fun setHelperSnoozeUntilMs(value: Long) { snooze = value }
     }

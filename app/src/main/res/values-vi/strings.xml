@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Trang chủ</string>
+    <string name="tab_inspector">HAL Inspector</string>
+    <string name="tab_daily">Thống kê ngày</string>
+    <string name="tab_charging">Lịch sử sạc</string>
+    <string name="tab_trends">Xu hướng</string>
+    <string name="tab_apps">Ứng dụng</string>
+    <string name="tab_update">Cập nhật phần mềm</string>
+    <string name="appearance_toggle">Giao diện</string>
+    <string name="appearance_auto">Giao diện: theo hệ thống</string>
+    <string name="appearance_light">Giao diện: sáng</string>
+    <string name="appearance_dark">Giao diện: tối</string>
+    <string name="coming_soon">Mục này đang được làm lại và sẽ có ở bản sau.</string>
+</resources>
