@@ -25,6 +25,42 @@ object PropIds {
      */
     const val TIRE_TEMPERATURE = 0x27600A01
 
+    // ---- Home "Power" and "Vehicle status" cards: AOSP ids, read only. The car may not
+    // report some of them (or need a system permission): the cards then hide those items.
+
+    /** EV_BATTERY_INSTANTANEOUS_CHARGE_RATE: float mW, positive = into the battery. */
+    const val EV_INSTANT_CHARGE_RATE = 291504908
+
+    /** DOOR_POS: int per door area, 0 = closed. */
+    const val DOOR_POS = 373295872
+
+    /** DOOR_LOCK: boolean per door area, true = locked. */
+    const val DOOR_LOCK = 371198722
+
+    /** WINDOW_POS: int per window area, 0 = closed. */
+    const val WINDOW_POS = 322964416
+
+    /** PARKING_BRAKE_ON: boolean, global. */
+    const val PARKING_BRAKE_ON = 287310850
+
+    /** HEADLIGHTS_STATE: int, 0 off, 1 on, 2 daytime running. */
+    const val HEADLIGHTS_STATE = 289410560
+
+    /** VehicleAreaDoor. */
+    const val AREA_DOOR_ROW1_LEFT = 0x1
+    const val AREA_DOOR_ROW1_RIGHT = 0x4
+    const val AREA_DOOR_ROW2_LEFT = 0x10
+    const val AREA_DOOR_ROW2_RIGHT = 0x40
+    const val AREA_DOOR_HOOD = 0x10000000
+    const val AREA_DOOR_REAR = 0x20000000
+
+    /** VehicleAreaWindow. */
+    const val AREA_WINDOW_ROW1_LEFT = 0x10
+    const val AREA_WINDOW_ROW1_RIGHT = 0x40
+    const val AREA_WINDOW_ROW2_LEFT = 0x100
+    const val AREA_WINDOW_ROW2_RIGHT = 0x400
+    const val AREA_WINDOW_ROOF_TOP_1 = 0x10000
+
     /** Gear value for P. */
     const val GEAR_PARK = 4
 

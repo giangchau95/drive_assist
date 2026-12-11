@@ -36,6 +36,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Drive Assist as the Home screen (launcher). Off until the person turns it on in the
+             Update tab; turning it off disables this alias again (HomeModeRepository). -->
+        <activity-alias
+            android:name=".ui.HomeAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:label="${appLabel}"
+            android:targetActivity=".ui.ComfortActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <receiver
             android:name=".util.BootReceiver"
             android:exported="false">

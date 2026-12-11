@@ -89,12 +89,12 @@ fun TrendsScreen(
         }
         val chart = uiState.chart
         val series = uiState.series
-        Row(horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-            ChartCard(
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(weights = listOf(1f, 1f)) { i, m ->
+          if (i == 0) ChartCard(
                 title = tr("Distance driven", "Quãng đường đã đi"),
                 head = chart?.distanceHead ?: "…",
                 sub = chart?.distanceSub.orEmpty(),
-                modifier = Modifier.weight(1f),
+                modifier = m,
             ) {
                 DaBarChart(
                     values = series?.distanceKm.orEmpty(),
@@ -102,12 +102,11 @@ fun TrendsScreen(
                     emptyText = if (series == null) "" else tr("No data yet", "Chưa có dữ liệu"),
                     format = DaFormat::whole,
                 )
-            }
-            ChartCard(
+            } else ChartCard(
                 title = tr("Charging cost", "Chi phí sạc"),
                 head = chart?.costHead ?: "…",
                 sub = chart?.costSub.orEmpty(),
-                modifier = Modifier.weight(1f),
+                modifier = m,
             ) {
                 DaBarChart(
                     values = series?.cost.orEmpty(),
@@ -124,12 +123,8 @@ fun TrendsScreen(
             color = DaTheme.colors.textDim,
             modifier = Modifier.padding(start = 4.dp, top = 8.dp),
         )
-        Row(
-            Modifier.padding(top = 12.dp).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
-        ) {
-            FullChargeCard(uiState, onAction, Modifier.weight(1f).fillMaxHeight())
-            PriceCard(uiState.acPrice, onAction, Modifier.weight(1f).fillMaxHeight())
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = 12.dp), weights = listOf(1f, 1f), equalHeight = true) { i, m ->
+            if (i == 0) FullChargeCard(uiState, onAction, m) else PriceCard(uiState.acPrice, onAction, m)
         }
         Spacer(Modifier.height(spacing.md))
     }

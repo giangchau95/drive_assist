@@ -84,9 +84,9 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
             )
         }
         KpiCard(uiState.overview)
-        Row(Modifier.padding(top = DaBlockGap), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-            SessionsCard(uiState, onAction, Modifier.weight(46f))
-            Column(Modifier.weight(54f), verticalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = DaBlockGap), weights = listOf(46f, 54f)) { i, m ->
+          if (i == 0) SessionsCard(uiState, onAction, m) else
+            Column(m, verticalArrangement = Arrangement.spacedBy(DaBlockGap)) {
                 DaCard(contentPadding = PaddingValues(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CardLabel(tr("Battery range · chronological", "Mức pin · theo thời gian"), Modifier.weight(1f))
@@ -121,14 +121,18 @@ private fun CardLabel(text: String, modifier: Modifier = Modifier) =
 private fun KpiCard(o: ChargingOverview?, modifier: Modifier = Modifier) {
     val dash = "—"
     DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-        // One row of six on the wide head-unit screen.
-        Row {
-            Tile(o?.count?.toString() ?: dash, tr("charges", "lần sạc"), Modifier.weight(1f))
-            Tile(o?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh) } ?: dash, "Energy", Modifier.weight(1f), DaTheme.colors.cool)
-            Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, tr("Total cost", "Tổng chi phí"), Modifier.weight(1f))
-            Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, tr("Cost / kWh", "Giá / kWh"), Modifier.weight(1f))
-            Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, tr("Cost / 100 km", "Chi phí / 100 km"), Modifier.weight(1f))
-            Tile(o?.let { String.format(Locale.US, "%.0f km", it.distanceKm) } ?: dash, "Distance", Modifier.weight(1f), DaTheme.colors.textDim)
+        // One row of six on the wide head-unit screen; two rows of three in split screen.
+        val tiles: List<@Composable (Modifier) -> Unit> = listOf(
+            { m -> Tile(o?.count?.toString() ?: dash, tr("charges", "lần sạc"), m) },
+            { m -> Tile(o?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh) } ?: dash, tr("Energy", "Năng lượng"), m, DaTheme.colors.cool) },
+            { m -> Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, tr("Total cost", "Tổng chi phí"), m) },
+            { m -> Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, tr("Cost / kWh", "Giá / kWh"), m) },
+            { m -> Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, tr("Cost / 100 km", "Chi phí / 100 km"), m) },
+            { m -> Tile(o?.let { String.format(Locale.US, "%.0f km", it.distanceKm) } ?: dash, tr("Distance", "Quãng đường"), m, DaTheme.colors.textDim) },
+        )
+        val perRow = if (com.geely.drivemem.core.designsystem.layout.LocalCompact.current) 3 else 6
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            tiles.chunked(perRow).forEach { row -> Row { row.forEach { it(Modifier.weight(1f)) } } }
         }
     }
 }

@@ -1,8 +1,8 @@
 {
-  "versionCode": 29949987,
-  "versionName": "1.8.3-29949987",
+  "versionCode": 29950050,
+  "versionName": "1.8.4-29950050",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.3: the Last charge card on Home is now Tyres & service. It shows the four tyre pressures from the car's TPMS, warns when a tyre is low, and reminds you when service is due (by km or months, set by tapping the card). Home cards can be rearranged: tap Arrange, then drag them or use the arrows."
+  "changelog": "Drive Assist 1.8.4: Home has two new cards in place of Tyres & service. Power shows the battery's instant power in kW (orange when using energy, green for regen and charging) with the last minute as a small chart. Vehicle status shows doors, hood, trunk, windows, lock, parking brake and headlights; anything the car does not report is hidden. In split screen (5:5, 6:4, 7:3) the app switches to a vertical layout. Also new: optional launcher mode (Update tab, Home screen card) with a way back to the original launcher, and an All apps drawer on the Apps card."
 }

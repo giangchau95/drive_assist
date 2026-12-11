@@ -78,8 +78,11 @@ enum class HomeCard(val key: String) {
     Volume("volume"),
     Today("today"),
     Month("month"),
+    /** Tyres & service: no longer on Home (the person dropped it); key kept so old prefs parse. */
     Tires("tires"),
-    FullCharge("full");
+    FullCharge("full"),
+    Power("power"),
+    Status("status");
 
     companion object {
         fun fromKey(k: String): HomeCard? = entries.firstOrNull { it.key == k }
@@ -105,7 +108,7 @@ data class HomeLayout(
 
     companion object {
         val DEFAULT_TOP = listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Volume)
-        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.Tires, HomeCard.FullCharge)
+        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.Power, HomeCard.Status, HomeCard.FullCharge)
 
         /** Stored keys back to a row: unknown keys dropped, missing cards appended in default order. */
         fun parseRow(stored: String?, defaults: List<HomeCard>): List<HomeCard> {

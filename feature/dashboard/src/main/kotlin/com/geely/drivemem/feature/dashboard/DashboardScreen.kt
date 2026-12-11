@@ -51,7 +51,7 @@ import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.home.HomeCard
-import com.geely.drivemem.core.model.home.TireReading
+import com.geely.drivemem.core.model.home.VehicleStatus
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.stats.DaySession
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
@@ -70,7 +70,8 @@ fun DashboardRoute(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val volume by viewModel.volume.collectAsStateWithLifecycle()
     val supplyVolts by viewModel.supplyVolts.collectAsStateWithLifecycle()
-    val tires by viewModel.tires.collectAsStateWithLifecycle()
+    val status by viewModel.status.collectAsStateWithLifecycle()
+    val powerHistory by viewModel.powerHistory.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
@@ -96,7 +97,8 @@ fun DashboardRoute(
         modifier = modifier,
         nowMs = minuteClock(),
         header = HeaderInfo(version, supplyVolts, language, onToggleLanguage),
-        tires = tires,
+        status = status,
+        powerHistory = powerHistory,
     )
 }
 
@@ -136,22 +138,103 @@ fun DashboardScreen(
     nowMs: Long,
     volume: VolumeState = VolumeState(),
     header: HeaderInfo = HeaderInfo(),
-    tires: List<TireReading>? = null,
+    status: VehicleStatus = VehicleStatus(),
+    powerHistory: List<Float> = emptyList(),
+    compact: Boolean = com.geely.drivemem.core.designsystem.layout.LocalCompact.current,
 ) {
-    // Fixed to one screen (no scrolling): the three rows share the height by weight.
+    if (compact) {
+        CompactDashboard(uiState, live, onAction, modifier, nowMs, volume, header, status, powerHistory)
+    } else {
+        WideDashboard(uiState, live, onAction, modifier, nowMs, volume, header, status, powerHistory)
+    }
+    if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
+    if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
+    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction, launches = uiState.appPickerLaunches) }
+}
+
+@Composable
+private fun Header(uiState: DashboardUiState, onAction: (DashboardAction) -> Unit, nowMs: Long, header: HeaderInfo, compact: Boolean) =
+    HomeHeader(
+        nowMs = nowMs,
+        version = header.version,
+        supplyVolts = header.supplyVolts,
+        language = header.language,
+        onToggleLanguage = header.onToggleLanguage,
+        onOpenInspector = { onAction(DashboardAction.OpenInspector) },
+        arranging = uiState.arranging,
+        onToggleArrange = { onAction(DashboardAction.ToggleArrange) },
+        onResetLayout = { onAction(DashboardAction.ResetLayout) },
+        compact = compact,
+    )
+
+/**
+ * Split screen / narrow window: one scrolling column. Drive & Battery gets a full-width row, the
+ * other cards go two per row in the user's order; a card left alone takes the full width.
+ */
+@Composable
+private fun CompactDashboard(
+    uiState: DashboardUiState,
+    live: LiveCar,
+    onAction: (DashboardAction) -> Unit,
+    modifier: Modifier,
+    nowMs: Long,
+    volume: VolumeState,
+    header: HeaderInfo,
+    status: VehicleStatus,
+    powerHistory: List<Float>,
+) {
+    val layout = uiState.layout
+    val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = DaBlockGap)) {
+        Header(uiState, onAction, nowMs, header, compact = true)
+        val topRows = layout.top.filter { it == HomeCard.DriveBattery }.map { listOf(it) } +
+            listOf(layout.top.filter { it != HomeCard.DriveBattery }).filter { it.isNotEmpty() }
+        topRows.forEach { cards ->
+            val h = if (cards.first() == HomeCard.DriveBattery) 360.dp else 330.dp
+            Row(Modifier.padding(bottom = DaBlockGap).fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+                cards.forEach { card ->
+                    val i = layout.top.indexOf(card)
+                    val w = if (card == HomeCard.Volume) 0.8f else 1f
+                    ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
+                        when (card) {
+                            HomeCard.Weather -> WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, m)
+                            HomeCard.Volume -> VolumeCard(volume, onAction, m)
+                            else -> DriveBatteryCard(live, m)
+                        }
+                    }
+                }
+            }
+        }
+        layout.stats.chunked(2).forEach { cards ->
+            val h = if (HomeCard.Power in cards || HomeCard.Status in cards) 300.dp else 260.dp
+            Row(Modifier.padding(bottom = DaBlockGap).fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+                cards.forEach { card ->
+                    ArrangeSlot(card, layout.stats.indexOf(card), layout.stats.size, uiState.arranging, move, Modifier.weight(1f).fillMaxHeight()) { m ->
+                        StatsCard(card, uiState, live, status, powerHistory, m)
+                    }
+                }
+            }
+        }
+        AppsCard(uiState.pinnedApps, onAction, Modifier.fillMaxWidth().height(230.dp))
+    }
+}
+
+/** Full screen: fixed to one screen (no scrolling), the three rows share the height by weight. */
+@Composable
+private fun WideDashboard(
+    uiState: DashboardUiState,
+    live: LiveCar,
+    onAction: (DashboardAction) -> Unit,
+    modifier: Modifier,
+    nowMs: Long,
+    volume: VolumeState,
+    header: HeaderInfo,
+    status: VehicleStatus,
+    powerHistory: List<Float>,
+) {
     Column(modifier.fillMaxSize()) {
         // HAL Inspector is hidden: long-press the wordmark to open it (only needed to read car specs).
-        HomeHeader(
-            nowMs = nowMs,
-            version = header.version,
-            supplyVolts = header.supplyVolts,
-            language = header.language,
-            onToggleLanguage = header.onToggleLanguage,
-            onOpenInspector = { onAction(DashboardAction.OpenInspector) },
-            arranging = uiState.arranging,
-            onToggleArrange = { onAction(DashboardAction.ToggleArrange) },
-            onResetLayout = { onAction(DashboardAction.ResetLayout) },
-        )
+        Header(uiState, onAction, nowMs, header, compact = false)
         // Weather is as wide as one stat card below it (Today); Volume keeps its width; the
         // Drive & Battery card takes the rest. Both rows can be reordered (arrange mode).
         val layout = uiState.layout
@@ -181,28 +264,25 @@ fun DashboardScreen(
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             layout.stats.forEachIndexed { i, card ->
-                ArrangeSlot(card, i, layout.stats.size, uiState.arranging, move, Modifier.weight(1f).fillMaxHeight()) { m ->
-                    StatsCard(card, uiState, live, tires, nowMs, onAction, m)
+                // Vehicle status needs a little more room for its door list.
+                val w = if (card == HomeCard.Status) 1.35f else 1f
+                ArrangeSlot(card, i, layout.stats.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
+                    StatsCard(card, uiState, live, status, powerHistory, m)
                 }
             }
         }
         AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
     }
-    if (uiState.tireDialog) TireCareDialog(uiState.tireCare, tires, live.odometerKm, nowMs, onAction)
-    if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
-    if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
-    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction) }
 }
 
-/** One card of the stats row. "Last charge" was replaced by the Tyres & service card. */
+/** One card of the stats row. */
 @Composable
 private fun StatsCard(
     card: HomeCard,
     uiState: DashboardUiState,
     live: LiveCar,
-    tires: List<TireReading>?,
-    nowMs: Long,
-    onAction: (DashboardAction) -> Unit,
+    status: VehicleStatus,
+    powerHistory: List<Float>,
     modifier: Modifier,
 ) {
     val s = uiState.summary
@@ -221,7 +301,8 @@ private fun StatsCard(
                 modifier = modifier,
             )
         }
-        HomeCard.Tires -> TireCareCard(tires, uiState.tireCare, live.odometerKm, nowMs, onAction, modifier)
+        HomeCard.Power -> PowerCard(status, powerHistory, live, modifier)
+        HomeCard.Status -> VehicleStatusCard(status, modifier)
         HomeCard.FullCharge -> {
             val full = s?.fullCharge
             StatCard(
