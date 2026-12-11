@@ -362,11 +362,20 @@ private fun RefreshGlyph(color: Color, spinning: Boolean) {
     Canvas(Modifier.size(32.dp).rotate(angle)) {
         val s = size.minDimension
         val stroke = s * 0.1f
-        drawArc(color, 300f, 290f, false, topLeft = Offset(s * 0.15f, s * 0.15f), size = Size(s * 0.7f, s * 0.7f), style = Stroke(stroke, cap = StrokeCap.Round))
-        // Arrow head at the arc's open end (top right).
-        val tip = Offset(s * 0.78f, s * 0.2f)
-        drawLine(color, tip, tip + Offset(0f, s * 0.22f), stroke, StrokeCap.Round)
-        drawLine(color, tip, tip + Offset(-s * 0.22f, 0f), stroke, StrokeCap.Round)
+        val r = s * 0.34f
+        val cx = s / 2
+        val cy = s / 2
+        // Clockwise circle with a gap at the top right; it ends at 12 o'clock.
+        drawArc(color, -40f, 310f, false, topLeft = Offset(cx - r, cy - r), size = Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round))
+        // Arrow head at 12 o'clock pointing along the circle (to the right).
+        val h = s * 0.2f
+        val head = Path().apply {
+            moveTo(cx + h, cy - r)
+            lineTo(cx - h * 0.35f, cy - r - h * 0.85f)
+            lineTo(cx - h * 0.35f, cy - r + h * 0.85f)
+            close()
+        }
+        drawPath(head, color)
     }
 }
 
