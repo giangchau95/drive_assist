@@ -52,19 +52,19 @@ fun ChargingBanner(progress: ChargingProgress, nowMs: Long, modifier: Modifier =
 
 object ChargingBannerText {
     fun of(p: ChargingProgress, nowMs: Long): Pair<String, String> {
-        val line1 = String.format(Locale.US, "Charging  %d%%  ·  +%.1f kWh", p.soc, p.kwh)
-        if (p.ratePctPerHour <= 0 || p.soc < 0) return line1 to "Estimating time left…"
+        val line1 = String.format(Locale.US, com.geely.drivemem.core.model.tx("Charging  %d%%  ·  +%.1f kWh", "Đang sạc  %d%%  ·  +%.1f kWh"), p.soc, p.kwh)
+        if (p.ratePctPerHour <= 0 || p.soc < 0) return line1 to com.geely.drivemem.core.model.tx("Estimating time left…", "Đang ước tính thời gian còn lại…")
         val clock = SimpleDateFormat("HH:mm", Locale.US)
         val sb = StringBuilder()
         if (p.soc < 80) {
             val h = (80 - p.soc) / p.ratePctPerHour
-            sb.append("To 80%: ~").append(dur(h)).append(" (").append(clock.format(Date(nowMs + (h * 3_600_000).toLong()))).append(")   ")
+            sb.append(com.geely.drivemem.core.model.tx("To 80%: ~", "Tới 80%: ~")).append(dur(h)).append(" (").append(clock.format(Date(nowMs + (h * 3_600_000).toLong()))).append(")   ")
         }
         if (p.soc < 100) {
             val h = (100 - p.soc) / p.ratePctPerHour
-            sb.append("To 100%: ~").append(dur(h)).append(" (").append(clock.format(Date(nowMs + (h * 3_600_000).toLong()))).append(")")
+            sb.append(com.geely.drivemem.core.model.tx("To 100%: ~", "Tới 100%: ~")).append(dur(h)).append(" (").append(clock.format(Date(nowMs + (h * 3_600_000).toLong()))).append(")")
         } else {
-            sb.append("Fully charged")
+            sb.append(com.geely.drivemem.core.model.tx("Fully charged", "Đã sạc đầy"))
         }
         return line1 to sb.toString()
     }
@@ -72,9 +72,9 @@ object ChargingBannerText {
     private fun dur(hours: Double): String {
         val min = (hours * 60).roundToLong()
         return when {
-            min < 1 -> "<1 min"
-            min < 60 -> "$min min"
-            else -> "${min / 60} h ${min % 60} min"
+            min < 1 -> com.geely.drivemem.core.model.tx("<1 min", "<1 phút")
+            min < 60 -> "$min " + com.geely.drivemem.core.model.tx("min", "phút")
+            else -> "${min / 60} h ${min % 60} " + com.geely.drivemem.core.model.tx("min", "phút")
         }
     }
 }

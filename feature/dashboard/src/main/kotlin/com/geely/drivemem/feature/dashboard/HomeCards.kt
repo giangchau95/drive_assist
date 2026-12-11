@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.dashboard
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import androidx.compose.animation.animateColorAsState
@@ -86,7 +88,7 @@ internal fun gearColor(g: String): Pair<Color, Color> {
 internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
     val c = DaTheme.colors
     DaCard(modifier, contentPadding = PaddingValues(22.dp)) {
-        CardTitle("Drive & Battery")
+        CardTitle(tr("Drive & Battery", "Lái xe & Pin"))
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Top) {
             Column {
                 Row(
@@ -103,15 +105,15 @@ internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
                         }
                     }
                 }
-                Text(DashboardText.gearName(live.gear), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
+                Text(DashboardText.gearName(live.gear, LocalAppLanguage.current), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
             }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 60)
-                Text("Speed", style = DaTheme.typography.caption, color = c.textDim)
+                Text(tr("Speed", "Tốc độ"), style = DaTheme.typography.caption, color = c.textDim)
             }
             Spacer(Modifier.weight(1f))
-            Fact("Odometer", live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—")
+            Fact(tr("Odometer", "ODO"), live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—")
         }
         Spacer(Modifier.weight(1f).height(16.dp))
 
@@ -121,7 +123,7 @@ internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
         val fraction by animateFloatAsState(((soc ?: 0) / 100f).coerceIn(0f, 1f), label = "soc")
         Row(verticalAlignment = Alignment.Bottom) {
             BigValue(live.rangeKm?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "km", size = 44)
-            Text("  range", style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(bottom = 8.dp))
+            Text(tr("  range", "  quãng đường"), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(bottom = 8.dp))
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -138,8 +140,8 @@ internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
             )
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FactTile("State", DashboardText.chargeState(live), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
-            FactTile("A/C", when (live.acOn) { true -> "On"; false -> "Off"; null -> "—" }, Modifier.weight(0.6f))
+            FactTile(tr("State", "Trạng thái"), DashboardText.chargeState(live, LocalAppLanguage.current), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
+            FactTile(tr("A/C", "Điều hoà"), when (live.acOn) { true -> tr("On", "Bật"); false -> tr("Off", "Tắt"); null -> "—" }, Modifier.weight(0.6f))
         }
     }
 }
@@ -153,7 +155,7 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
     val max = volume.max.coerceAtLeast(1)
     val shown = dragging ?: volume.level.toFloat()
     DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
-        CardTitle("Volume")
+        CardTitle(tr("Volume", "Âm lượng"))
         Spacer(Modifier.weight(1f).height(8.dp))
         Text(
             if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
@@ -163,7 +165,7 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
             textAlign = TextAlign.Center,
         )
         Text(
-            if (volume.available) "Level ${Math.round(shown)} of ${volume.max}" else "Not available",
+            if (volume.available) tr("Level ${Math.round(shown)} of ${volume.max}", "Mức ${Math.round(shown)}/${volume.max}") else tr("Not available", "Không khả dụng"),
             style = DaTheme.typography.caption,
             color = c.textDim,
             modifier = Modifier.fillMaxWidth(),
@@ -211,9 +213,9 @@ private fun StepButton(label: String, enabled: Boolean, modifier: Modifier, onCl
 internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Unit, modifier: Modifier) {
     val c = DaTheme.colors
     DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
-        DaCardTitle("Apps") {
+        DaCardTitle(tr("Apps", "Ứng dụng")) {
             Text(
-                if (apps.isEmpty()) "" else "Edit",
+                if (apps.isEmpty()) "" else tr("Edit", "Sửa"),
                 style = DaTheme.typography.label,
                 color = c.cool,
                 modifier = Modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button) { onAction(DashboardAction.OpenAppPicker) }
@@ -224,7 +226,7 @@ internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Un
             apps.take(MAX_TILES - 1).forEach { app ->
                 AppTile(app.label, { onAction(DashboardAction.LaunchApp(app.packageName)) }, Modifier.weight(1f)) { AppIcon(app) }
             }
-            AppTile(if (apps.isEmpty()) "Add apps" else "Add", { onAction(DashboardAction.OpenAppPicker) }, Modifier.weight(1f)) {
+            AppTile(if (apps.isEmpty()) tr("Add apps", "Thêm ứng dụng") else tr("Add", "Thêm"), { onAction(DashboardAction.OpenAppPicker) }, Modifier.weight(1f)) {
                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                     Text("+", style = DaTheme.typography.title, color = c.cool)
                 }
@@ -285,14 +287,14 @@ internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (
         DaCard(Modifier.width(1300.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pin apps to Home", style = DaTheme.typography.title, color = c.text)
-                    Text("Tap an app to add or remove it. ${pinned.size} pinned, up to ${MAX_TILES - 1} show on Home.", style = DaTheme.typography.caption, color = c.textDim)
+                    Text(tr("Pin apps to Home", "Ghim ứng dụng ra Trang chủ"), style = DaTheme.typography.title, color = c.text)
+                    Text(tr("Tap an app to add or remove it. ${pinned.size} pinned, up to ${MAX_TILES - 1} show on Home.", "Chạm vào ứng dụng để thêm hoặc bỏ. Đã ghim ${pinned.size}, Trang chủ hiện tối đa ${MAX_TILES - 1}."), style = DaTheme.typography.caption, color = c.textDim)
                 }
-                DaButton("Done", close, style = DaButtonStyle.Primary)
+                DaButton(tr("Done", "Xong"), close, style = DaButtonStyle.Primary)
             }
             Spacer(Modifier.height(16.dp))
             if (apps.isEmpty()) {
-                Text("No apps found.", style = DaTheme.typography.body, color = c.textDim)
+                Text(tr("No apps found.", "Không tìm thấy ứng dụng."), style = DaTheme.typography.body, color = c.textDim)
             }
             FlowRow(
                 Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState()),

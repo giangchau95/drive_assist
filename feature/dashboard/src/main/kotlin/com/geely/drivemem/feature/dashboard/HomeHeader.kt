@@ -1,0 +1,251 @@
+package com.geely.drivemem.feature.dashboard
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.theme.DaTheme
+import com.geely.drivemem.core.model.AppLanguage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Top bar of Home, in the GeelyOS launcher manner: a stylised "Drive Assist" wordmark with a
+ * version pill and the date on the left; 12 V battery, clock and language switch on the right.
+ * Long-press the wordmark to open the hidden HAL Inspector.
+ */
+@Composable
+internal fun HomeHeader(
+    nowMs: Long,
+    version: String,
+    supplyVolts: Double?,
+    language: AppLanguage,
+    onToggleLanguage: () -> Unit,
+    onOpenInspector: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(bottom = DaBlockGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier
+                .weight(1f)
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenInspector() }) },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Wordmark()
+                if (version.isNotEmpty()) {
+                    Spacer(Modifier.width(12.dp))
+                    VersionPill(version)
+                }
+            }
+            Text(
+                DashboardText.headerDate(nowMs, language),
+                style = DaTheme.typography.bodyDim,
+                color = DaTheme.colors.textDim,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (supplyVolts != null) BatteryChip(supplyVolts)
+            ClockChip(nowMs)
+            LanguageSwitch(language, onToggleLanguage)
+        }
+    }
+}
+
+/** "Drive Assist" in a slanted, gradient wordmark: the app's name styled like a logo. */
+@Composable
+private fun Wordmark() {
+    val c = DaTheme.colors
+    val base = DaTheme.typography.title
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            "Drive",
+            style = base.copy(
+                fontSize = 36.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontStyle = FontStyle.Italic,
+                letterSpacing = (-0.5).sp,
+                brush = Brush.linearGradient(listOf(c.accent, c.cool)),
+                shadow = Shadow(c.accent.copy(alpha = 0.35f), Offset(0f, 2f), blurRadius = 12f),
+            ),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Assist",
+            style = base.copy(
+                fontSize = 36.sp,
+                lineHeight = 42.sp,
+                fontWeight = FontWeight.Light,
+                fontStyle = FontStyle.Italic,
+                letterSpacing = 0.5.sp,
+            ),
+            color = c.text,
+        )
+    }
+}
+
+@Composable
+private fun VersionPill(version: String) {
+    val c = DaTheme.colors
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(c.accentSoft)
+            .border(1.dp, c.accent.copy(alpha = 0.6f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+    ) {
+        Text(version, style = DaTheme.typography.caption.copy(fontWeight = FontWeight.Bold), color = c.accent)
+    }
+}
+
+/** Raised chip of the header (same tile look as the controls). */
+@Composable
+private fun HeaderChip(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val c = DaTheme.colors
+    Box(
+        modifier
+            .height(64.dp)
+            .clip(DaTheme.shapes.control)
+            .background(c.tile)
+            .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** 12 V battery: a healthy supply is green, low is amber, very low is red. */
+internal fun supplyColor(volts: Double, good: Color, warn: Color, danger: Color): Color = when {
+    volts < 11.8 -> danger
+    volts < 12.3 -> warn
+    else -> good
+}
+
+@Composable
+private fun BatteryChip(volts: Double) {
+    val c = DaTheme.colors
+    val tint = supplyColor(volts, c.good, c.warn, c.danger)
+    HeaderChip {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BatteryGlyph(tint)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    String.format(Locale.US, "%.1f V", volts),
+                    style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold),
+                    color = c.text,
+                )
+                Text(tr("12V battery", "Ắc quy"), style = DaTheme.typography.caption.copy(fontSize = 14.sp, lineHeight = 17.sp), color = c.textDim)
+            }
+        }
+    }
+}
+
+/** Car battery outline with two terminals. */
+@Composable
+private fun BatteryGlyph(tint: Color) {
+    Canvas(Modifier.size(width = 30.dp, height = 24.dp)) {
+        val stroke = 2.4.dp.toPx()
+        val top = 5.dp.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(stroke / 2, top),
+            size = Size(size.width - stroke, size.height - top - stroke / 2),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+            style = Stroke(stroke),
+        )
+        val tw = 6.dp.toPx()
+        drawRect(tint, Offset(size.width * 0.18f, top - 4.dp.toPx()), Size(tw, 4.dp.toPx()))
+        drawRect(tint, Offset(size.width * 0.82f - tw, top - 4.dp.toPx()), Size(tw, 4.dp.toPx()))
+        // "-" and "+" marks
+        val cy = top + (size.height - top) / 2
+        val m = 3.dp.toPx()
+        val lx = size.width * 0.18f + tw / 2
+        val rx = size.width * 0.82f - tw / 2
+        drawLine(tint, Offset(lx - m, cy), Offset(lx + m, cy), stroke * 0.8f)
+        drawLine(tint, Offset(rx - m, cy), Offset(rx + m, cy), stroke * 0.8f)
+        drawLine(tint, Offset(rx, cy - m), Offset(rx, cy + m), stroke * 0.8f)
+    }
+}
+
+@Composable
+private fun ClockChip(nowMs: Long) {
+    HeaderChip {
+        Text(
+            SimpleDateFormat("HH:mm", Locale.US).format(Date(nowMs)),
+            style = TextStyle(
+                fontFamily = DaTheme.typography.display.fontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+            ),
+            color = DaTheme.colors.text,
+        )
+    }
+}
+
+/** EN | VI switch: tap anywhere on it to change the UI language. */
+@Composable
+private fun LanguageSwitch(language: AppLanguage, onToggle: () -> Unit) {
+    val c = DaTheme.colors
+    Row(
+        Modifier
+            .height(64.dp)
+            .clip(DaTheme.shapes.control)
+            .background(c.tile)
+            .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control)
+            .clickable(role = Role.Switch, onClick = onToggle)
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppLanguage.entries.forEach { lang ->
+            val on = lang == language
+            Box(
+                Modifier
+                    .height(52.dp)
+                    .width(58.dp)
+                    .clip(DaTheme.shapes.control)
+                    .background(if (on) c.accent else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(lang.short, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = if (on) c.onAccent else c.textDim)
+            }
+        }
+    }
+}

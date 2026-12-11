@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.charging
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -192,11 +194,11 @@ fun EnergyBalanceChart(days: List<DayEnergyBalance>, modifier: Modifier = Modifi
             }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            listOf("Spent", "Regen", "AC", "DC").forEachIndexed { i, label ->
+            listOf(tr("Spent", "Tiêu hao"), tr("Regen", "Tái sinh"), "AC", "DC").forEachIndexed { i, label ->
                 Text("● $label", style = DaTheme.typography.caption, color = segments[i])
             }
         }
-        val detail = days.getOrNull(selected)?.let(::balanceDetail) ?: "Tap a bar for details"
+        val detail = days.getOrNull(selected)?.let(::balanceDetail) ?: tr("Tap a bar for details", "Chạm vào cột để xem chi tiết")
         Text(detail, style = DaTheme.typography.caption, color = dim, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -204,7 +206,7 @@ fun EnergyBalanceChart(days: List<DayEnergyBalance>, modifier: Modifier = Modifi
 internal fun balanceDetail(d: DayEnergyBalance): String {
     val text = String.format(
         Locale.US,
-        "%s  ·  Spent −%.2f  ·  Regen +%.2f  ·  AC +%.2f  ·  DC +%.2f kWh",
+        com.geely.drivemem.core.model.tx("%s  ·  Spent −%.2f  ·  Regen +%.2f  ·  AC +%.2f  ·  DC +%.2f kWh", "%s  ·  Tiêu hao −%.2f  ·  Tái sinh +%.2f  ·  AC +%.2f  ·  DC +%.2f kWh"),
         shortDay(d.date), d.spentKwh, d.regenKwh, d.acKwh, d.dcKwh,
     )
     return if (d.energySource == EnergySource.ESTIMATED || d.energySource == EnergySource.MIXED) "$text ~" else text
@@ -246,7 +248,7 @@ fun ChargeCurveChart(curve: ChargeCurve, isDcfc: Boolean, modifier: Modifier = M
             val xStep = niceStep(maxMin / 6.0).toFloat()
             var t = 0f
             while (t <= maxMin) {
-                text(m, "${t.toInt()} min", axisStyle.copy(color = dim), x(t), size.height - 12.dp.toPx())
+                text(m, "${t.toInt()} " + com.geely.drivemem.core.model.tx("min", "phút"), axisStyle.copy(color = dim), x(t), size.height - 12.dp.toPx())
                 t += xStep
             }
             drawSeries(curve.powerKw, c.accent, 2.5.dp.toPx(), ::x) { bottom - (bottom - top) * (it / maxKw).coerceIn(0f, 1.05f) }
@@ -266,9 +268,9 @@ fun ChargeCurveChart(curve: ChargeCurve, isDcfc: Boolean, modifier: Modifier = M
         }
         if (hasTemps) {
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("● Power (kW)", style = DaTheme.typography.caption, color = c.accent)
-                if (curve.outsideTempC.isNotEmpty()) Text("● Outside temp. (°C)", style = DaTheme.typography.caption, color = c.heat)
-                if (curve.batteryTempC.isNotEmpty()) Text("● Battery temp. (°C)", style = DaTheme.typography.caption, color = c.good)
+                Text(tr("● Power (kW)", "● Công suất (kW)"), style = DaTheme.typography.caption, color = c.accent)
+                if (curve.outsideTempC.isNotEmpty()) Text(tr("● Outside temp. (°C)", "● Nhiệt độ ngoài (°C)"), style = DaTheme.typography.caption, color = c.heat)
+                if (curve.batteryTempC.isNotEmpty()) Text(tr("● Battery temp. (°C)", "● Nhiệt độ pin (°C)"), style = DaTheme.typography.caption, color = c.good)
             }
         }
     }

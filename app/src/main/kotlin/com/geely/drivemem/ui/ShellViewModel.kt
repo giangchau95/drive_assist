@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geely.drivemem.core.data.ota.UpdateRepository
 import com.geely.drivemem.core.data.trends.TrendsRepository
+import com.geely.drivemem.core.model.AppLanguage
 import com.geely.drivemem.core.model.Appearance
 import com.geely.drivemem.core.model.OtaActionResult
 import com.geely.drivemem.core.model.UpdateInfo
@@ -25,6 +26,7 @@ import javax.inject.Inject
 data class ShellUiState(
     val destination: TopLevelDestination = TopLevelDestination.Home,
     val appearance: Appearance = Appearance.Default,
+    val language: AppLanguage = AppLanguage.Default,
     /** Green dot on the update button. */
     val updateAvailable: Boolean = false,
     val helperPrompt: HelperPrompt? = null,
@@ -43,6 +45,7 @@ enum class ShellNotice { AppearanceAuto, AppearanceLight, AppearanceDark, Helper
 sealed interface ShellAction {
     data class Select(val destination: TopLevelDestination) : ShellAction
     data object CycleAppearance : ShellAction
+    data object ToggleLanguage : ShellAction
     data object Resumed : ShellAction
     data object HelperUpdate : ShellAction
     data object HelperLater : ShellAction
@@ -68,14 +71,15 @@ class ShellViewModel @Inject constructor(
         trends.markFirstRun()
     }
 
-    val uiState: StateFlow<ShellUiState> = combine(local, prefs.appearance, updates.latest) { s, appearance, latest ->
-        s.copy(appearance = appearance, updateAvailable = latest?.newer == true)
+    val uiState: StateFlow<ShellUiState> = combine(local, prefs.appearance, prefs.language, updates.latest) { s, appearance, language, latest ->
+        s.copy(appearance = appearance, language = language, updateAvailable = latest?.newer == true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShellUiState())
 
     fun onAction(action: ShellAction) {
         when (action) {
             is ShellAction.Select -> local.update { it.copy(destination = action.destination) }
             ShellAction.CycleAppearance -> cycleAppearance()
+            ShellAction.ToggleLanguage -> prefs.setLanguage(uiState.value.language.next())
             ShellAction.Resumed -> {
                 autoCheck()
                 startupDialogs()

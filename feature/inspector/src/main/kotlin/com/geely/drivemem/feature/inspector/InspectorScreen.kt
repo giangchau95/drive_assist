@@ -1,5 +1,7 @@
 package com.geely.drivemem.feature.inspector
 
+import com.geely.drivemem.core.designsystem.i18n.tr
+import com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,8 +56,8 @@ fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Un
     val c = DaTheme.colors
     Column(modifier.fillMaxSize()) {
         DaScreenHeader("HAL Inspector", subtitle = uiState.summary) {
-            DaButton("Save report", { onAction(InspectorAction.Export) }, enabled = uiState.report?.connected == true)
-            DaButton(if (uiState.loading) "Reading…" else "Read again", { onAction(InspectorAction.Scan) }, enabled = !uiState.loading)
+            DaButton(tr("Save report", "Lưu báo cáo"), { onAction(InspectorAction.Export) }, enabled = uiState.report?.connected == true)
+            DaButton(if (uiState.loading) tr("Reading…", "Đang đọc…") else tr("Read again", "Đọc lại"), { onAction(InspectorAction.Scan) }, enabled = !uiState.loading)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -68,7 +70,7 @@ fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Un
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (uiState.query.isEmpty()) {
-                    Text("Search id, name or value", style = DaTheme.typography.body, color = c.textDim)
+                    Text(tr("Search id, name or value", "Tìm theo id, tên hoặc giá trị"), style = DaTheme.typography.body, color = c.textDim)
                 }
                 BasicTextField(
                     value = uiState.query,
@@ -92,7 +94,7 @@ fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Un
             val rows = uiState.visible
             if (rows.isEmpty()) {
                 Text(
-                    if (uiState.loading) "Reading…" else "Nothing to show.",
+                    if (uiState.loading) tr("Reading…", "Đang đọc…") else tr("Nothing to show.", "Không có gì để hiển thị."),
                     style = DaTheme.typography.bodyDim,
                     color = c.textDim,
                     modifier = Modifier.padding(20.dp),
@@ -141,7 +143,7 @@ private fun PropertyRow(p: VhalProperty) {
         Text("${p.areaType} ${p.areaId}", style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.weight(W_AREA), maxLines = 1)
         Text(p.type ?: "—", style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.weight(W_TYPE), maxLines = 1)
         Text(
-            p.value ?: (p.error ?: "not readable"),
+            p.value ?: (p.error ?: tr("not readable", "không đọc được")),
             style = mono,
             color = if (p.value != null) c.accent else c.textDim,
             modifier = Modifier.weight(W_VALUE),

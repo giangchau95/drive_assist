@@ -1,10 +1,10 @@
 package com.geely.drivemem.core.model.trends
 
 /** Bar granularity of the Trends tab: last 14 days, 8 weeks or 6 months. */
-enum class TrendPeriod(val unit: String, val subtitle: String) {
-    DAY("day", "last 14 days"),
-    WEEK("week", "last 8 weeks"),
-    MONTH("month", "last 6 months"),
+enum class TrendPeriod(val unit: String, val subtitle: String, val unitVi: String, val subtitleVi: String) {
+    DAY("day", "last 14 days", "ngày", "14 ngày qua"),
+    WEEK("week", "last 8 weeks", "tuần", "8 tuần qua"),
+    MONTH("month", "last 6 months", "tháng", "6 tháng qua"),
 }
 
 /** One bar per day/week/month, oldest first; the last one is the period in progress. */

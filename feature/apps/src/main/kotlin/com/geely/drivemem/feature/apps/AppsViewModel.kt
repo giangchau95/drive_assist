@@ -140,7 +140,7 @@ class AppsViewModel @Inject constructor(
                     }
                     notice(msg)
                 }
-                .onFailure { e -> notice("Could not check for updates: ${e.message ?: e}") }
+                .onFailure { e -> notice(com.geely.drivemem.core.model.tx("Could not check for updates: ", "Không kiểm tra được cập nhật: ") + (e.message ?: e)) }
         }
     }
 
@@ -149,9 +149,9 @@ class AppsViewModel @Inject constructor(
         OtaFailure.Charging -> AppsText.block(StoreBlock.Charging)
         OtaFailure.VehicleStateUnknown -> AppsText.block(StoreBlock.VehicleStateUnknown)
         OtaFailure.HelperMissing, OtaFailure.HelperMissingForUninstall -> AppsText.block(StoreBlock.HelperMissing)
-        OtaFailure.NoHelperUpdate, OtaFailure.InvalidUrl -> "No ModeHelper update is published."
+        OtaFailure.NoHelperUpdate, OtaFailure.InvalidUrl -> com.geely.drivemem.core.model.tx("No ModeHelper update is published.", "Chưa có bản cập nhật ModeHelper.")
         OtaFailure.HelperOutdatedForUninstall -> AppsText.block(StoreBlock.HelperOutdated)
-        OtaFailure.BroadcastFailed -> "Could not start: ${detail.orEmpty()}"
+        OtaFailure.BroadcastFailed -> com.geely.drivemem.core.model.tx("Could not start: ", "Không bắt đầu được: ") + detail.orEmpty()
     }
 
     private fun notice(text: String) {

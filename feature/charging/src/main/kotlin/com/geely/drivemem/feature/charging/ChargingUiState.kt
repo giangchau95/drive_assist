@@ -39,7 +39,7 @@ sealed interface ChargingAction {
 /** Row texts (ChargeSession.Summary helpers). */
 object ChargeLabels {
     fun title(s: ChargeSummary): String =
-        SimpleDateFormat("d MMM  HH:mm", Locale.US).format(Date(s.startWallMs)) + " → " +
+        SimpleDateFormat(com.geely.drivemem.core.model.tx("d MMM  HH:mm", "d/M  HH:mm"), Locale.US).format(Date(s.startWallMs)) + " → " +
             SimpleDateFormat("HH:mm", Locale.US).format(Date(s.endWallMs))
 
     fun duration(s: ChargeSummary): String {

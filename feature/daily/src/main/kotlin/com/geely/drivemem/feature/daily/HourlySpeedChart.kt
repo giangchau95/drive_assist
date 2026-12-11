@@ -31,7 +31,7 @@ internal fun HourlySpeedChart(data: HourlySpeed?, colors: List<Color>, modifier:
         val top = 8.dp.toPx()
         val max = data?.maxHourlyTotalKm ?: 0.0
         if (max <= 0.0) {
-            val t = m.measure("No trips recorded", style.copy(fontSize = 15.sp))
+            val t = m.measure(com.geely.drivemem.core.model.tx("No trips recorded", "Không có chuyến nào"), style.copy(fontSize = 15.sp))
             drawText(t, topLeft = Offset((size.width - t.size.width) / 2f, (size.height - t.size.height) / 2f))
             return@Canvas
         }

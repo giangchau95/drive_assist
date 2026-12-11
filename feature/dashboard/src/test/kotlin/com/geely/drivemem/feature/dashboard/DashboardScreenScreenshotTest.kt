@@ -85,8 +85,20 @@ class DashboardScreenScreenshotTest {
 
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
 
-    private fun shot(name: String, appearance: Appearance, live: LiveCar, state: DashboardUiState) {
-        compose.setContent { DaTheme(appearance) { DaBackground { DashboardScreen(state, live, {}, nowMs = now) } } }
+    private fun shot(
+        name: String,
+        appearance: Appearance,
+        live: LiveCar,
+        state: DashboardUiState,
+        lang: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.English,
+    ) {
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
+                DaTheme(appearance) {
+                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang)) }
+                }
+            }
+        }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -95,6 +107,15 @@ class DashboardScreenScreenshotTest {
 
     @Test
     fun light() = shot("dashboard_light", Appearance.Light, live.copy(gear = "D", speedKmh = 54.0, plugged = false), DashboardUiState(summary, weather, "2026-12-11"))
+
+    @Test
+    fun vietnamese() = shot(
+        "dashboard_vi_dark",
+        Appearance.Dark,
+        live,
+        DashboardUiState(summary, weather, "2026-12-11"),
+        com.geely.drivemem.core.model.AppLanguage.Vietnamese,
+    )
 
     @Test
     fun timeZoneDialog() = shot(

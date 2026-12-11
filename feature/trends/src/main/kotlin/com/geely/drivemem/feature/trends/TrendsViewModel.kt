@@ -56,13 +56,13 @@ class TrendsViewModel @Inject constructor(
                 showDialog(null)
                 launchThenRefresh {
                     val n = repository.recalculateAcCosts()
-                    _uiState.update { it.copy(notice = "Recalculated $n AC session${if (n == 1) "" else "s"}") }
+                    _uiState.update { it.copy(notice = com.geely.drivemem.core.model.tx("Recalculated $n AC session${if (n == 1) "" else "s"}", "Đã tính lại $n phiên sạc AC")) }
                 }
             }
             TrendsAction.ShowLastMonth -> viewModelScope.launch {
                 val summary = repository.lastMonthSummary()
                 _uiState.update {
-                    if (summary != null) it.copy(dialog = TrendsDialog.Summary(summary)) else it.copy(notice = "No data for last month yet")
+                    if (summary != null) it.copy(dialog = TrendsDialog.Summary(summary)) else it.copy(notice = com.geely.drivemem.core.model.tx("No data for last month yet", "Chưa có dữ liệu tháng trước"))
                 }
             }
             TrendsAction.DismissDialog -> showDialog(null)

@@ -64,13 +64,16 @@ object StatsDates {
     }
 
     fun displayDate(day: String): String = try {
-        SimpleDateFormat("EEEE, MMMM d", EN).format(dayFormat().parse(day)!!).replaceFirstChar { it.uppercase() }
+        if (com.geely.drivemem.core.model.AppLanguage.current == com.geely.drivemem.core.model.AppLanguage.Vietnamese) {
+            val c = calendar(day)
+            VI_WEEKDAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ", ${c.get(Calendar.DAY_OF_MONTH)} tháng ${c.get(Calendar.MONTH) + 1}"
+        } else SimpleDateFormat("EEEE, MMMM d", EN).format(dayFormat().parse(day)!!).replaceFirstChar { it.uppercase() }
     } catch (_: Exception) {
         day
     }
 
     fun weekLabel(dates: List<String>): String = try {
-        val f = SimpleDateFormat("MMM d", EN)
+        val f = SimpleDateFormat(com.geely.drivemem.core.model.tx("MMM d", "d/M"), EN)
         val p = dayFormat()
         f.format(p.parse(dates.first())!!) + " - " + f.format(p.parse(dates.last())!!)
     } catch (_: Exception) {
@@ -78,7 +81,12 @@ object StatsDates {
     }
 
     fun monthLabel(day: String): String =
-        SimpleDateFormat("MMMM yyyy", EN).format(calendar(day).time).replaceFirstChar { it.uppercase() }
+        if (com.geely.drivemem.core.model.AppLanguage.current == com.geely.drivemem.core.model.AppLanguage.Vietnamese) {
+            "Tháng " + SimpleDateFormat("M/yyyy", EN).format(calendar(day).time)
+        } else SimpleDateFormat("MMMM yyyy", EN).format(calendar(day).time).replaceFirstChar { it.uppercase() }
+
+    /** Sunday first, as Calendar.DAY_OF_WEEK counts. */
+    private val VI_WEEKDAYS = listOf("Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
 
     fun timeLabel(ms: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(ms))
 
