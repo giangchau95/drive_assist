@@ -1,8 +1,8 @@
 {
-  "versionCode": 29950091,
-  "versionName": "1.8.7-29950091",
+  "versionCode": 29950097,
+  "versionName": "1.8.8-29950097",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.7: Home fills the whole screen again (the empty band at the bottom is gone, so the Apps card and all card text fit). Includes everything from 1.8.6: fixed text size so card text is not cut, and the HAL Inspector Mark button with the Changed filter."
+  "changelog": "Drive Assist 1.8.8: the Apps card on Home is more compact, so app names always show under their icons."
 }

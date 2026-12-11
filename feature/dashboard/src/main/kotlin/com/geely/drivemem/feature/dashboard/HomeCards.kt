@@ -214,7 +214,7 @@ private fun StepButton(label: String, enabled: Boolean, modifier: Modifier, onCl
 @Composable
 internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Unit, modifier: Modifier) {
     val c = DaTheme.colors
-    DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
+    DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 10.dp)) {
         DaCardTitle(tr("Apps", "Ứng dụng")) {
             Text(
                 tr("All apps", "Tất cả"),
@@ -231,12 +231,13 @@ internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Un
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Kept short (48 dp icons, tight spacing) so the app names always fit under them on the car.
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             apps.take(MAX_TILES - 1).forEach { app ->
                 AppTile(app.label, { onAction(DashboardAction.LaunchApp(app.packageName)) }, Modifier.weight(1f)) { AppIcon(app) }
             }
             AppTile(if (apps.isEmpty()) tr("Add apps", "Thêm ứng dụng") else tr("Add", "Thêm"), { onAction(DashboardAction.OpenAppPicker) }, Modifier.weight(1f)) {
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                     Text("+", style = DaTheme.typography.title, color = c.cool)
                 }
             }
@@ -250,7 +251,7 @@ private const val MAX_TILES = 10
 @Composable
 private fun AppTile(label: String, onClick: () -> Unit, modifier: Modifier, icon: @Composable () -> Unit) {
     Column(
-        modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         icon()
@@ -261,14 +262,14 @@ private fun AppTile(label: String, onClick: () -> Unit, modifier: Modifier, icon
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
         )
     }
 }
 
 /** The app's own launcher icon; a letter tile when it can't be loaded (tests, removed apps). */
 @Composable
-private fun AppIcon(app: LauncherApp, size: Int = 56) {
+private fun AppIcon(app: LauncherApp, size: Int = 48) {
     val context = LocalContext.current
     // Decoded off the main thread: a picker full of icons must not stall the UI.
     val bitmap: ImageBitmap? by androidx.compose.runtime.produceState<ImageBitmap?>(IconCache[app.packageName], app.packageName) {
