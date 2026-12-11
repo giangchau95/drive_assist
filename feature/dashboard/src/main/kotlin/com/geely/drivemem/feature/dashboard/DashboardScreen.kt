@@ -210,7 +210,10 @@ private fun CompactDashboard(
     }
 }
 
-/** Full screen: fixed to one screen (no scrolling), the three rows share the height by weight. */
+/**
+ * Full screen: fixed to one screen (no scrolling), the three rows share the height by weight.
+ * Sized for the car's app window (1768 x 866 dp after rail and padding): top ~335, stats ~225, Apps ~200.
+ */
 @Composable
 private fun WideDashboard(
     uiState: DashboardUiState,
@@ -249,7 +252,7 @@ private fun WideDashboard(
             }
         }
         Row(
-            Modifier.padding(top = DaBlockGap).weight(1.1f).fillMaxWidth(),
+            Modifier.padding(top = DaBlockGap).weight(1.0f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             layout.stats.forEachIndexed { i, card ->
@@ -259,7 +262,7 @@ private fun WideDashboard(
                 }
             }
         }
-        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.85f))
+        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
     }
 }
 
