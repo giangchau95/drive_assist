@@ -43,8 +43,9 @@ import com.geely.drivemem.navigation.TopLevelDestination
 /** App shell: rail on the left, the selected tab on the right (ComfortActivity layout). */
 @Composable
 fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
-    // Laid out for a 1800 x 1080 dp landscape screen; any other screen (an emulator, another
-    // display density) gets the same layout scaled to fit, so no card is squeezed or clipped.
+    // Laid out for the EX2's app window: 1920 x ~890 dp (1920 x 1080 px at 160 dpi, minus the
+    // status bar and the dock, which sit outside the window), so on the car it is drawn at x1.0.
+    // Any other screen (an emulator, another density) gets the same layout scaled to fit.
     // A narrow window (split screen) switches to the vertical layout: it is laid out for a
     // 1000 dp wide window (760 dp for the small side of 7:3), scaled by width, and scrolls.
     // Note: the EX2's dock sits below the app window (it does not overlap it), so no band is
@@ -98,8 +99,8 @@ private fun LocalizedApp(language: com.geely.drivemem.core.model.AppLanguage, co
     )
 }
 
-private const val DESIGN_WIDTH_DP = 1800f
-private const val DESIGN_HEIGHT_DP = 1080f
+private const val DESIGN_WIDTH_DP = 1920f
+private const val DESIGN_HEIGHT_DP = 890f
 private const val COMPACT_WIDTH_DP = 1000f
 private const val NARROW_WIDTH_DP = 760f
 

@@ -231,13 +231,13 @@ internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Un
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        // Kept short (48 dp icons, tight spacing) so the app names always fit under them on the car.
+        // 56 dp icons: at x1.0 on the car's 890 dp window the card is ~200 dp tall, so names still fit.
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             apps.take(MAX_TILES - 1).forEach { app ->
                 AppTile(app.label, { onAction(DashboardAction.LaunchApp(app.packageName)) }, Modifier.weight(1f)) { AppIcon(app) }
             }
             AppTile(if (apps.isEmpty()) tr("Add apps", "Thêm ứng dụng") else tr("Add", "Thêm"), { onAction(DashboardAction.OpenAppPicker) }, Modifier.weight(1f)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                     Text("+", style = DaTheme.typography.title, color = c.cool)
                 }
             }
@@ -269,7 +269,7 @@ private fun AppTile(label: String, onClick: () -> Unit, modifier: Modifier, icon
 
 /** The app's own launcher icon; a letter tile when it can't be loaded (tests, removed apps). */
 @Composable
-private fun AppIcon(app: LauncherApp, size: Int = 48) {
+private fun AppIcon(app: LauncherApp, size: Int = 56) {
     val context = LocalContext.current
     // Decoded off the main thread: a picker full of icons must not stall the UI.
     val bitmap: ImageBitmap? by androidx.compose.runtime.produceState<ImageBitmap?>(IconCache[app.packageName], app.packageName) {
