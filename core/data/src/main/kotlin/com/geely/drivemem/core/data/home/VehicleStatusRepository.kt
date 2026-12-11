@@ -33,7 +33,7 @@ internal class VhalVehicleStatusRepository @Inject constructor(
 
     private fun read(): VehicleStatus {
         if (!car.isReady && !car.connect()) return VehicleStatus(readAtMs = System.currentTimeMillis())
-        return VehicleStatusMapping.read(car, System.currentTimeMillis())
+        return VehicleStatusMapping.read(car, System.currentTimeMillis(), doorsToo = com.geely.drivemem.core.common.DemoMode.enabled || VehicleStatusMapping.readDoors)
     }
 }
 
@@ -55,11 +55,18 @@ object VehicleStatusMapping {
         CarWindow.Sunroof to PropIds.AREA_WINDOW_ROOF_TOP_1,
     )
 
-    fun read(car: CarPropertySource, nowMs: Long): VehicleStatus {
-        val doors = DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_POS, area)?.let { d to (it > 0) } }.toMap()
+    /**
+     * The EX2 answers the AOSP DOOR_POS / DOOR_LOCK ids with values that do not match its doors
+     * (car test 2026-12-11: four doors "open" and unlocked while parked and closed), so they stay
+     * off until the car's own ids are known from the HAL Inspector. The demo car still uses them.
+     */
+    @Volatile var readDoors: Boolean = false
+
+    fun read(car: CarPropertySource, nowMs: Long, doorsToo: Boolean = readDoors): VehicleStatus {
+        val doors = if (!doorsToo) emptyMap() else DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_POS, area)?.let { d to (it > 0) } }.toMap()
         val windows = WINDOWS.mapNotNull { (w, area) -> car.readInt(PropIds.WINDOW_POS, area)?.let { w to it.coerceIn(0, 100) } }.toMap()
         val lockAreas = listOf(PropIds.AREA_DOOR_ROW1_LEFT, PropIds.AREA_DOOR_ROW1_RIGHT, PropIds.AREA_DOOR_ROW2_LEFT, PropIds.AREA_DOOR_ROW2_RIGHT)
-        val locks = lockAreas.mapNotNull { car.readBoolean(PropIds.DOOR_LOCK, it) }
+        val locks = if (!doorsToo) emptyList() else lockAreas.mapNotNull { car.readBoolean(PropIds.DOOR_LOCK, it) }
         return VehicleStatus(
             powerKw = powerKw(car),
             doors = doors,
