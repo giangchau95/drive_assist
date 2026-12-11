@@ -8,42 +8,40 @@ Bản Preview giả lập VHAL của xe. Ngoài bảng DEMO trong app, bạn có
 
 ## Lệnh mẫu
 
-Trong **PowerShell** đặt biến bằng `$A = "com.geely.drivemem.DEMO_CAR"`; trong **Git Bash** dùng `A=com.geely.drivemem.DEMO_CAR`. Nếu không đặt biến thì thay `$A` bằng tên action đầy đủ. `-p com.geely.drivemem.preview` gửi thẳng tới app Preview.
+Gõ nguyên lệnh như dưới đây, chạy được cả trong PowerShell, cmd và Git Bash. `-p com.geely.drivemem.preview` gửi thẳng tới app Preview.
 
 ```sh
-A=com.geely.drivemem.DEMO_CAR   # PowerShell: $A = "com.geely.drivemem.DEMO_CAR"
-
 # Vào số D và chạy 60 km/h (số phải ra khỏi P thì mới chạy được)
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es gear D --ef speed 60
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es gear D --ef speed 60
 
 # Giảm tốc rồi về P (về P thì tốc độ tự về 0)
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ef speed 20
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es gear P
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ef speed 20
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es gear P
 
 # Lùi
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es gear R --ef speed 8
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es gear R --ef speed 8
 
 # Pin 15% (thẻ pin chuyển đỏ), quãng đường 60 km
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ef soc 15 --ef range 60
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ef soc 15 --ef range 60
 
 # Cắm sạc AC 7 kW / DC 60 kW / công suất tuỳ ý / rút sạc
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es charge ac
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es charge dc
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ef chargeKw 120
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es charge off
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es charge ac
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es charge dc
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ef chargeKw 120
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es charge off
 
 # Điều hoà, nhiệt độ ngoài trời, ODO
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es ac off --ef outside 36.5 --ef odo 20000
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es ac off --ef outside 36.5 --ef odo 20000
 
 # Điện áp ắc quy 12V: 11.6 V (đỏ), 0 = ẩn ô, auto = giá trị giả lập
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ef volts 11.6
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --es volts auto
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ef volts 11.6
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --es volts auto
 
 # Đặt một property bất kỳ theo id (HAL Inspector sẽ thấy)
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ei prop 356517121 --es value 5
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ei prop 356517121 --es value 5
 
 # Xem toàn bộ giá trị đang giả lập
-adb shell am broadcast -a $A -p com.geely.drivemem.preview --ez dump true
+adb shell am broadcast -a com.geely.drivemem.DEMO_CAR -p com.geely.drivemem.preview --ez dump true
 ```
 
 ## Các tham số
