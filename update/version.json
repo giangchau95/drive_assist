@@ -1,8 +1,8 @@
 {
-  "versionCode": 29950082,
-  "versionName": "1.8.6-29950082",
+  "versionCode": 29950091,
+  "versionName": "1.8.7-29950091",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.6: the app is back to full size, and the text at the bottom of the Home cards is no longer cut off. The Vehicle status and Power cards ignore the placeholder values the head unit reports for standard properties. HAL Inspector has a new Mark button and a Changed filter: tap Mark, change something in the car (open a door, lock it), tap Read again and pick Changed to see which properties moved."
+  "changelog": "Drive Assist 1.8.7: Home fills the whole screen again (the empty band at the bottom is gone, so the Apps card and all card text fit). Includes everything from 1.8.6: fixed text size so card text is not cut, and the HAL Inspector Mark button with the Changed filter."
 }
