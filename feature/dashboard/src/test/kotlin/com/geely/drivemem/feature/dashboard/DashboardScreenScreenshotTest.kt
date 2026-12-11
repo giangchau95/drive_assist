@@ -47,6 +47,7 @@ class DashboardScreenScreenshotTest {
         month = DayOverview("2026-12", "December 2026", distanceKm = 512.0, efficiencyKwh100km = 12.9, chargeKwh = 71.4, chargeCost = 392_700.0),
         lastCharge = ChargeSummary(7, now - 86_400_000L, now - 80_000_000L, 31, 100, 27.3, 6600.0, 400.0, 100, 12000.0, 150_150.0, false),
         fullCharge = FullChargeStatus(now - 3 * 86_400_000L, 3, 30, false),
+        lastTrip = DaySession.Drive(2, now - 7_200_000L, now - 5_100_000L, 22.6, 74, 67, 4.0, 2.0, 0.2, 3.3, 3.1, 13.8, com.geely.drivemem.core.model.energy.EnergySource.MEASURED),
         recentDays = (28..41).map { i ->
             val d = if (i <= 30) "2026-11-%02d".format(i) else "2026-12-%02d".format(i - 30)
             com.geely.drivemem.core.model.stats.DayItem(d, d.substring(8).trimStart('0') + "/" + d.substring(5, 7).trimStart('0'), listOf(32.0, 0.0, 18.5, 61.0, 33.0, 12.0, 0.0, 88.0, 40.0, 25.0, 7.5, 54.0, 31.0, 42.6)[i - 28])
@@ -85,32 +86,18 @@ class DashboardScreenScreenshotTest {
 
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
 
-    /** Parked, rear left door and trunk open, front left window half down. */
-    private val status = com.geely.drivemem.core.model.home.VehicleStatus(
-        powerKw = -6.6,
-        doors = com.geely.drivemem.core.model.home.CarOpening.entries.associateWith {
-            it == com.geely.drivemem.core.model.home.CarOpening.RearLeft || it == com.geely.drivemem.core.model.home.CarOpening.Trunk
-        },
-        windows = com.geely.drivemem.core.model.home.CarWindow.entries.associateWith { if (it == com.geely.drivemem.core.model.home.CarWindow.FrontLeft) 50 else 0 },
-        locked = false,
-        parkingBrake = true,
-        headlights = 0,
-    )
-    private val powerHistory = (0 until 60).map { i -> (kotlin.math.sin(i / 6.0) * 18 + 4).toFloat() }
-
     private fun shot(
         name: String,
         appearance: Appearance,
         live: LiveCar,
         state: DashboardUiState,
         lang: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.English,
-        status: com.geely.drivemem.core.model.home.VehicleStatus = this.status,
         compact: Boolean = false,
     ) {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang), status = status, powerHistory = powerHistory, compact = compact) }
+                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang), compact = compact) }
                 }
             }
         }
@@ -191,7 +178,7 @@ class DashboardScreenScreenshotTest {
     fun weatherPanelLight() = panelShot("weather_panel_light", Appearance.Light)
 
     @Test
-    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState(), status = com.geely.drivemem.core.model.home.VehicleStatus())
+    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState())
 
     @Test
     fun arrange() = shot(
@@ -200,12 +187,10 @@ class DashboardScreenScreenshotTest {
         live,
         DashboardUiState(
             summary, weather, "2026-12-11", arranging = true,
-            layout = com.geely.drivemem.core.model.home.HomeLayout().move(com.geely.drivemem.core.model.home.HomeCard.Power, -2),
+            layout = com.geely.drivemem.core.model.home.HomeLayout().move(com.geely.drivemem.core.model.home.HomeCard.LastTrip, -2),
         ),
     )
 
-    @Test
-    fun noBodyData() = shot("dashboard_no_body_light", Appearance.Light, live, DashboardUiState(summary, weather, "2026-12-11"), status = com.geely.drivemem.core.model.home.VehicleStatus())
 
     /** Home as the EX2 shows it: 1920x1080 at 160 dpi, minus status bar and dock, after scaling. */
     @Test

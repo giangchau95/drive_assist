@@ -24,4 +24,6 @@ data class DashboardSummary(
     val fullCharge: com.geely.drivemem.core.model.trends.FullChargeStatus?,
     /** Last 14 days, oldest first. */
     val recentDays: List<com.geely.drivemem.core.model.stats.DayItem> = emptyList(),
+    /** Most recent drive in the last 14 days (finished or in progress); null when none. */
+    val lastTrip: com.geely.drivemem.core.model.stats.DaySession.Drive? = null,
 )
