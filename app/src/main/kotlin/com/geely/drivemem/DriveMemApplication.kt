@@ -34,6 +34,7 @@ class DriveMemApplication : Application() {
 
     private fun startDemo() {
         val car = demoCar.get()
+        com.geely.drivemem.ui.demo.DemoAdbControl(car).register(this)
         val store = getSharedPreferences("demo_prefs", Context.MODE_PRIVATE)
         val seeder = DemoHistorySeeder(this, carDb.get())
         if (seeder.alreadySeeded()) {

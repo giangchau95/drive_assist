@@ -14,4 +14,9 @@ object DemoMode {
     @Volatile
     @JvmStatic
     var seeding: Boolean = false
+
+    /** 12 V battery voltage set from adb (preview only); null = the built-in drifting value. */
+    @Volatile
+    @JvmStatic
+    var supplyVolts: Double? = null
 }
