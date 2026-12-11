@@ -41,9 +41,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaBarChart
-import com.geely.drivemem.core.designsystem.component.DaButton
-import com.geely.drivemem.core.designsystem.component.DaButtonStyle
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaScreenHeader
+import com.geely.drivemem.core.designsystem.component.DaSegmented
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.energy.EnergySource
 import com.geely.drivemem.core.model.stats.DayOverview
@@ -72,30 +73,39 @@ fun DailyRoute(modifier: Modifier = Modifier, viewModel: DailyViewModel = hiltVi
 @Composable
 fun DailyScreen(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modifier: Modifier = Modifier, nowMs: Long) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Daily Statistics", style = DaTheme.typography.title, color = DaTheme.colors.text)
-        DaBarChart(
-            values = uiState.barKm,
-            labels = uiState.barLabels,
-            emptyText = "",
-            height = 170.dp,
-            highlightIndex = uiState.selected,
-            onBarClick = { onAction(DailyAction.SelectBar(it)) },
-            format = DailyText::barValue,
-            alwaysShowValues = true,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        NavRow(uiState, onAction, Modifier.padding(top = 14.dp))
+        DaScreenHeader("Daily Statistics") {
+            DaSegmented(
+                options = Granularity.entries,
+                selected = uiState.granularity,
+                label = { g -> g.name.lowercase().replaceFirstChar { it.uppercase() } },
+                onSelect = { onAction(DailyAction.SetGranularity(it)) },
+            )
+        }
+        DaCard(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)) {
+            NavRow(uiState, onAction)
+            DaBarChart(
+                values = uiState.barKm,
+                labels = uiState.barLabels,
+                emptyText = if (uiState.barKm.isEmpty()) "" else "No driving recorded in this range",
+                height = 190.dp,
+                highlightIndex = uiState.selected,
+                onBarClick = { onAction(DailyAction.SelectBar(it)) },
+                format = DailyText::barValue,
+                alwaysShowValues = true,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         val o = uiState.overview
         Row(
-            Modifier.padding(top = 18.dp).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             BatteryCard(o, Modifier.weight(1f).fillMaxHeight())
             TimeCard(o, Modifier.weight(1f).fillMaxHeight())
         }
-        Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SessionsCard(uiState, onAction, nowMs, Modifier.weight(1f))
-            HourlyCard(uiState, Modifier.weight(1f))
+        Row(Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+            SessionsCard(uiState, onAction, nowMs, Modifier.weight(1f).fillMaxHeight())
+            HourlyCard(uiState, Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -122,15 +132,6 @@ private fun NavRow(uiState: DailyUiState, onAction: (DailyAction) -> Unit, modif
             modifier = Modifier.weight(1f),
         )
         NavButton("Next", R.drawable.ic_chevron_right, iconFirst = false, enabled = uiState.canNext) { onAction(DailyAction.Next) }
-        Spacer(Modifier.width(14.dp))
-        Granularity.entries.forEach { g ->
-            DaButton(
-                g.name.lowercase().replaceFirstChar { it.uppercase() },
-                { onAction(DailyAction.SetGranularity(g)) },
-                style = if (g == uiState.granularity) DaButtonStyle.Primary else DaButtonStyle.Secondary,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
     }
 }
 
@@ -142,7 +143,7 @@ private fun NavButton(text: String, icon: Int, iconFirst: Boolean, enabled: Bool
             .background(DaTheme.colors.cardHigh)
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.35f)
-            .height(DaTheme.spacing.touchTarget)
+            .height(54.dp)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -197,7 +198,7 @@ private fun ChipRows(chips: List<Pair<String, AnnotatedString>>) {
 
 @Composable
 private fun BatteryCard(o: DayOverview?, modifier: Modifier) {
-    DaCard(modifier, contentPadding = PaddingValues(16.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         CardTitle("Battery & Charging")
         val soc = if (o == null || o.firstBatteryPct < 0 || o.lastBatteryPct < 0) {
             AnnotatedString("—")
@@ -224,7 +225,7 @@ private fun BatteryCard(o: DayOverview?, modifier: Modifier) {
 
 @Composable
 private fun TimeCard(o: DayOverview?, modifier: Modifier) {
-    DaCard(modifier, contentPadding = PaddingValues(16.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         CardTitle("Time & Speed")
         Hero(valueUnit(String.format(Locale.US, "%.1f", o?.distanceKm ?: 0.0), "km", heroUnit), "Total Distance")
         Spacer(Modifier.height(4.dp))
@@ -233,6 +234,16 @@ private fun TimeCard(o: DayOverview?, modifier: Modifier) {
             listOf(
                 "Time" to AnnotatedString(String.format(Locale.US, "%dh %02dm", min / 60, min % 60)),
                 "Avg Speed" to valueUnit(String.format(Locale.US, "%.0f", o?.avgSpeedKmh ?: 0.0), "km/h"),
+                "Efficiency" to if ((o?.efficiencyKwh100km ?: 0.0) > 0) {
+                    valueUnit(String.format(Locale.US, "%.1f", o!!.efficiencyKwh100km), "kWh/100km")
+                } else {
+                    AnnotatedString("—")
+                },
+                "Elevation" to if (o != null && (o.ascentM > 0 || o.descentM > 0)) {
+                    valueUnit(String.format(Locale.US, "▲%.0f ▼%.0f", o.ascentM, o.descentM), "m")
+                } else {
+                    AnnotatedString("—")
+                },
             ),
         )
     }
@@ -250,7 +261,7 @@ private fun SectionHeading(title: String, summary: AnnotatedString, caption: Str
 @Composable
 private fun SessionsCard(uiState: DailyUiState, onAction: (DailyAction) -> Unit, nowMs: Long, modifier: Modifier) {
     val o = uiState.overview
-    DaCard(modifier, contentPadding = PaddingValues(16.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         SectionHeading(
             "Day Sessions",
             AnnotatedString(DailyText.summary(o?.sessions.orEmpty())),
@@ -405,7 +416,7 @@ private fun SessionCard(s: DaySession, onAction: (DailyAction) -> Unit, modifier
 private fun HourlyCard(uiState: DailyUiState, modifier: Modifier) {
     val hourly = uiState.hourly
     val total = hourly?.km?.sumOf { it.sum() } ?: 0.0
-    DaCard(modifier, contentPadding = PaddingValues(16.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
         SectionHeading(
             "Distance by Hour & Speed",
             valueUnit(String.format(Locale.US, "%.1f", total), "km"),

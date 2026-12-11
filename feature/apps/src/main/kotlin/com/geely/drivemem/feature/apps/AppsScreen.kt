@@ -46,7 +46,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaButton
 import com.geely.drivemem.core.designsystem.component.DaButtonStyle
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaDialog
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.apps.CatalogApp
@@ -85,19 +87,15 @@ fun AppsScreen(
 ) {
     val columns = columnsFor(LocalConfiguration.current.screenWidthDp)
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Apps", style = DaTheme.typography.title, color = DaTheme.colors.text)
-                Text(uiState.hint, style = DaTheme.typography.bodyDim, color = DaTheme.colors.textDim)
-            }
-            IconSquare(R.drawable.ic_refresh, "Refresh", DaTheme.colors.text, size = 56, enabled = !uiState.loading) {
+        DaScreenHeader("Apps", subtitle = uiState.hint) {
+            IconSquare(R.drawable.ic_refresh, "Refresh", DaTheme.colors.text, size = 62, enabled = !uiState.loading) {
                 onAction(AppsAction.Refresh)
             }
         }
         uiState.cards.chunked(columns).forEach { row ->
             Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = DaBlockGap),
+                horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
             ) {
                 row.forEach { card ->
                     AppCardView(card, onAction, loadIcon, Modifier.weight(1f).fillMaxHeight())

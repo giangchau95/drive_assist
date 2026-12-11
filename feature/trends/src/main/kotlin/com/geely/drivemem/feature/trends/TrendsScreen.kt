@@ -33,7 +33,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaBarChart
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaButton
+import com.geely.drivemem.core.designsystem.component.DaScreenHeader
+import com.geely.drivemem.core.designsystem.component.DaSegmented
 import com.geely.drivemem.core.designsystem.component.DaButtonStyle
 import com.geely.drivemem.core.designsystem.component.DaCard
 import com.geely.drivemem.core.designsystem.component.DaDialog
@@ -72,15 +75,18 @@ fun TrendsScreen(
 ) {
     val spacing = DaTheme.spacing
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text(
-            "TRENDS",
-            style = DaTheme.typography.label.copy(letterSpacing = 0.8.sp),
-            color = DaTheme.colors.textDim,
-        )
-        PeriodRow(uiState.period, onAction, Modifier.padding(top = 14.dp, bottom = 16.dp))
+        DaScreenHeader("Trends", subtitle = uiState.period.subtitle.replaceFirstChar { it.uppercase() }) {
+            DaButton("Last month summary", { onAction(TrendsAction.ShowLastMonth) })
+            DaSegmented(
+                options = TrendPeriod.entries,
+                selected = uiState.period,
+                label = { it.label },
+                onSelect = { onAction(TrendsAction.SelectPeriod(it)) },
+            )
+        }
         val chart = uiState.chart
         val series = uiState.series
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             ChartCard(
                 title = "Distance driven",
                 head = chart?.distanceHead ?: "…",
@@ -113,11 +119,11 @@ fun TrendsScreen(
             chart?.note.orEmpty(),
             style = DaTheme.typography.caption,
             color = DaTheme.colors.textDim,
-            modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
         )
         Row(
-            Modifier.padding(top = 16.dp).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(top = 12.dp).height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             FullChargeCard(uiState, onAction, Modifier.weight(1f).fillMaxHeight())
             PriceCard(uiState.acPrice, onAction, Modifier.weight(1f).fillMaxHeight())
@@ -125,23 +131,6 @@ fun TrendsScreen(
         Spacer(Modifier.height(spacing.md))
     }
     TrendsDialogs(uiState, onAction)
-}
-
-@Composable
-private fun PeriodRow(selected: TrendPeriod, onAction: (TrendsAction) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TrendPeriod.entries.forEach { p ->
-            DaButton(
-                text = p.label,
-                onClick = { onAction(TrendsAction.SelectPeriod(p)) },
-                style = if (p == selected) DaButtonStyle.Primary else DaButtonStyle.Secondary,
-            )
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(selected.subtitle, style = DaTheme.typography.bodyDim, color = DaTheme.colors.textDim)
-        Spacer(Modifier.width(24.dp))
-        DaButton("Last month summary", { onAction(TrendsAction.ShowLastMonth) })
-    }
 }
 
 private val TrendPeriod.label: String get() = unit.replaceFirstChar { it.uppercase() }

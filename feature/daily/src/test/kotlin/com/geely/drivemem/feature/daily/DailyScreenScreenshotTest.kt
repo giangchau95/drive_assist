@@ -70,6 +70,22 @@ class DailyScreenScreenshotTest {
     @Test
     fun day_dark() = shot("daily_day_dark", Appearance.Dark, state)
 
+    /** A fresh install or a day without driving: the chart keeps its axis and labels. */
+    @Test
+    fun empty_dark() = shot(
+        "daily_empty_dark",
+        Appearance.Dark,
+        DailyUiState(
+            granularity = Granularity.DAY,
+            barLabels = state.barLabels,
+            barKm = state.barKm.map { 0.0 },
+            selected = state.barKm.lastIndex,
+            navLabel = "Friday, December 11",
+            overview = DayOverview("2026-12-11", "Friday, December 11"),
+            hourly = null,
+        ),
+    )
+
     @Test
     fun day_light() = shot("daily_day_light", Appearance.Light, state)
 
