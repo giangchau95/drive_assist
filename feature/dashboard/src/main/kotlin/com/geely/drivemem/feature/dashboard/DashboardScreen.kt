@@ -3,6 +3,7 @@ package com.geely.drivemem.feature.dashboard
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +41,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaBarChart
 import com.geely.drivemem.core.designsystem.component.DaBlockGap
-import com.geely.drivemem.core.designsystem.component.DaButton
 import com.geely.drivemem.core.designsystem.component.DaCard
 import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
@@ -92,8 +93,13 @@ fun DashboardScreen(
     nowMs: Long,
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DaScreenHeader("Home", subtitle = DashboardText.headerDate(nowMs)) {
-            DaButton("HAL Inspector", { onAction(DashboardAction.OpenInspector) })
+        // HAL Inspector is hidden: long-press the header to open it (only needed to read car specs).
+        Box(
+            Modifier.pointerInput(Unit) {
+                detectTapGestures(onLongPress = { onAction(DashboardAction.OpenInspector) })
+            },
+        ) {
+            DaScreenHeader("Home", subtitle = DashboardText.headerDate(nowMs))
         }
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             BatteryCard(live, Modifier.weight(1.25f).fillMaxHeight())
