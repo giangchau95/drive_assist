@@ -7,6 +7,7 @@ import com.geely.drivemem.core.common.Dispatcher
 import com.geely.drivemem.core.engine.sensors.GpsReader
 import com.geely.drivemem.core.model.weather.CurrentWeather
 import com.geely.drivemem.core.model.weather.DayWeather
+import com.geely.drivemem.core.model.weather.HourWeather
 import com.geely.drivemem.core.model.weather.WeatherCondition
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
 import com.geely.drivemem.core.model.weather.WeatherTimeZone
@@ -47,6 +48,9 @@ interface WeatherRepository {
 
     /** Fetches when the last fetch is older than [WeatherPolicy.REFRESH_MS]; failures keep the cache. */
     suspend fun refreshIfStale(): WeatherSnapshot
+
+    /** Fetches now (the weather panel's refresh button); failures keep the cache. */
+    suspend fun refresh(): WeatherSnapshot
 
     /** Changes the zone weather days are counted in and fetches again when it changed. */
     suspend fun setTimeZone(mode: WeatherTimeZoneMode, manualId: String? = null): WeatherSnapshot
@@ -139,6 +143,15 @@ internal class DefaultWeatherRepository @Inject constructor(
         }
     }
 
+    override suspend fun refresh(): WeatherSnapshot = mutex.withLock {
+        withContext(io) {
+            ensureLoaded()
+            runCatching { fetch(clock.nowMs()) }
+            publish()
+            _snapshot.value
+        }
+    }
+
     override suspend fun setTimeZone(mode: WeatherTimeZoneMode, manualId: String?): WeatherSnapshot = mutex.withLock {
         withContext(io) {
             ensureLoaded()
@@ -182,19 +195,22 @@ internal class DefaultWeatherRepository @Inject constructor(
             fetchedAtMs = now,
             current = forecast.current ?: cache.current,
             days = days,
+            hours = forecast.hours.ifEmpty { cache.hours },
             source = source,
             daysZone = resolved ?: zone,
             locationZone = if (zone == "auto" && resolved != null) resolved else cache.locationZone,
             locationZoneAtMs = if (zone == "auto" && resolved != null) now else cache.locationZoneAtMs,
         )
-        if (cache.locationZone == null || now - cache.locationZoneAtMs >= WeatherPolicy.IP_LOCATION_MAX_AGE_MS) {
-            // Only to tell whether the head unit's zone matches where the car is.
+        val needPlace = cache.place == null && now - cache.ipAtMs >= WeatherPolicy.IP_LOCATION_MAX_AGE_MS
+        if (needPlace || cache.locationZone == null || now - cache.locationZoneAtMs >= WeatherPolicy.IP_LOCATION_MAX_AGE_MS) {
+            // To tell whether the head unit's zone matches where the car is, and for a city name.
             runCatching { network.ipLocation() }.getOrNull()?.let { geo ->
                 cache = cache.copy(
                     ipLocation = geo.lat to geo.lon,
                     ipAtMs = now,
                     locationZone = geo.timeZone ?: cache.locationZone,
                     locationZoneAtMs = now,
+                    place = geo.place ?: cache.place,
                 )
             }
         }
@@ -211,6 +227,7 @@ internal class DefaultWeatherRepository @Inject constructor(
             ipAtMs = now,
             locationZone = fresh.timeZone ?: cache.locationZone,
             locationZoneAtMs = if (fresh.timeZone != null) now else cache.locationZoneAtMs,
+            place = fresh.place ?: cache.place,
         )
         return (fresh.lat to fresh.lon) to "ip"
     }
@@ -229,7 +246,15 @@ internal class DefaultWeatherRepository @Inject constructor(
             headUnitMismatch = location != null && !WeatherTimeZones.sameOffset(location, device, now),
             daysDifferFromStats = !WeatherTimeZones.sameOffset(effective, device, now),
         )
-        _snapshot.value = WeatherSnapshot(cache.current, cache.days, cache.source, tz)
+        _snapshot.value = WeatherSnapshot(
+            current = cache.current,
+            days = cache.days,
+            source = cache.source,
+            timeZone = tz,
+            hours = cache.hours,
+            place = cache.place,
+            fetchedAtMs = cache.fetchedAtMs,
+        )
     }
 
     internal data class Cache(
@@ -245,6 +270,9 @@ internal class DefaultWeatherRepository @Inject constructor(
         val daysZone: String? = null,
         val locationZone: String? = null,
         val locationZoneAtMs: Long = 0,
+        val hours: List<HourWeather> = emptyList(),
+        /** City-level name from geojs (IP based). */
+        val place: String? = null,
     ) {
         fun encode(): String = buildJsonObject {
             put("v", 1)
@@ -257,6 +285,23 @@ internal class DefaultWeatherRepository @Inject constructor(
             put("daysZone", daysZone)
             put("locationZone", locationZone)
             put("locationZoneAtMs", locationZoneAtMs)
+            put("place", place)
+            put(
+                "hours",
+                buildJsonArray {
+                    hours.forEach { h ->
+                        add(
+                            buildJsonObject {
+                                put("t", h.time)
+                                put("condition", h.condition.name)
+                                put("tempC", h.tempC)
+                                put("isDay", h.isDay)
+                                put("rainPct", h.rainChancePct)
+                            },
+                        )
+                    }
+                },
+            )
             current?.let { c ->
                 put(
                     "current",
@@ -266,6 +311,9 @@ internal class DefaultWeatherRepository @Inject constructor(
                         put("windKmh", c.windKmh)
                         put("isDay", c.isDay)
                         put("at", c.fetchedAtMs)
+                        put("feelsC", c.feelsLikeC)
+                        put("humidity", c.humidityPct)
+                        put("uv", c.uvIndex)
                     },
                 )
             }
@@ -281,6 +329,7 @@ internal class DefaultWeatherRepository @Inject constructor(
                                 put("min", d.tempMinC)
                                 put("rain", d.precipitationMm)
                                 put("wind", d.windMaxKmh)
+                                put("rainPct", d.rainChancePct)
                             },
                         )
                     }
@@ -300,12 +349,15 @@ internal class DefaultWeatherRepository @Inject constructor(
                         windKmh = c.double("windKmh"),
                         isDay = (c["isDay"] as? JsonPrimitive)?.contentOrNull != "false",
                         fetchedAtMs = c.long("at") ?: 0,
+                        feelsLikeC = c.double("feelsC"),
+                        humidityPct = c.double("humidity")?.toInt(),
+                        uvIndex = c.double("uv"),
                     )
                 }
                 val days = (o["days"] as? JsonArray).orEmpty().mapNotNull { e ->
                     val d = e as? JsonObject ?: return@mapNotNull null
                     val date = d.string("date") ?: return@mapNotNull null
-                    DayWeather(date, d.condition(), d.double("max"), d.double("min"), d.double("rain"), d.double("wind"))
+                    DayWeather(date, d.condition(), d.double("max"), d.double("min"), d.double("rain"), d.double("wind"), d.double("rainPct")?.toInt())
                 }.associateBy { it.date }
                 val lat = o.double("ipLat")
                 val lon = o.double("ipLon")
@@ -322,6 +374,17 @@ internal class DefaultWeatherRepository @Inject constructor(
                     daysZone = o.string("daysZone") ?: if (days.isNotEmpty()) "auto" else null,
                     locationZone = o.string("locationZone"),
                     locationZoneAtMs = o.long("locationZoneAtMs") ?: 0,
+                    hours = (o["hours"] as? JsonArray).orEmpty().mapNotNull { e ->
+                        val h = e as? JsonObject ?: return@mapNotNull null
+                        HourWeather(
+                            time = h.string("t") ?: return@mapNotNull null,
+                            condition = h.condition(),
+                            tempC = h.double("tempC"),
+                            isDay = (h["isDay"] as? JsonPrimitive)?.contentOrNull != "false",
+                            rainChancePct = h.double("rainPct")?.toInt(),
+                        )
+                    },
+                    place = o.string("place"),
                 )
             }
 

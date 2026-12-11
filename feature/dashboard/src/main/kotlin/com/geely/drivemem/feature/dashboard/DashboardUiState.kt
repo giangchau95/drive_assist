@@ -13,6 +13,8 @@ data class DashboardUiState(
     val weather: WeatherSnapshot = WeatherSnapshot(null, emptyMap(), null),
     val today: String = "",
     val timeZoneDialog: Boolean = false,
+    val weatherPanel: Boolean = false,
+    val weatherRefreshing: Boolean = false,
 )
 
 sealed interface DashboardAction {
@@ -20,6 +22,9 @@ sealed interface DashboardAction {
     data object OpenInspector : DashboardAction
     data object OpenTimeZone : DashboardAction
     data object CloseTimeZone : DashboardAction
+    data object OpenWeather : DashboardAction
+    data object CloseWeather : DashboardAction
+    data object RefreshWeather : DashboardAction
     data class SetTimeZone(val mode: WeatherTimeZoneMode, val manualId: String? = null) : DashboardAction
 
     /** Opens Android's Date & time settings (handled by the route). */

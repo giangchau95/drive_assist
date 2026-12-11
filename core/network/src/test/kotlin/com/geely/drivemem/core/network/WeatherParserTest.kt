@@ -44,7 +44,7 @@ class WeatherParserTest {
     @Test
     fun `geojs sends strings`() {
         val geo = WeatherParser.ipLocation("""{"latitude":"10.8231","longitude":"106.6297","city":"x","timezone":"Asia/Ho_Chi_Minh"}""")
-        assertEquals(WeatherParser.IpGeo(10.8231, 106.6297, "Asia/Ho_Chi_Minh"), geo)
+        assertEquals(WeatherParser.IpGeo(10.8231, 106.6297, "Asia/Ho_Chi_Minh", "x"), geo)
     }
 
     @Test
@@ -53,5 +53,36 @@ class WeatherParserTest {
         assertEquals(true, url.contains("timezone=Asia%2FHo_Chi_Minh"))
         assertEquals(true, url.contains("latitude=10.82&longitude=106.63"))
         assertEquals(true, url.contains("past_days=92"))
+    }
+
+    @Test
+    fun `panel fields hourly and rain chance`() {
+        val f = WeatherParser.forecast(
+            """
+            {"timezone":"Asia/Ho_Chi_Minh",
+             "current":{"temperature_2m":31.2,"weather_code":2,"wind_speed_10m":5,"is_day":0,
+                        "apparent_temperature":35.4,"relative_humidity_2m":63,"uv_index":0},
+             "hourly":{"time":["2026-12-11T06:00","2026-12-11T07:00"],"temperature_2m":[27.1,28.4],
+                       "weather_code":[0,61],"is_day":[0,1],"precipitation_probability":[5,40]},
+             "daily":{"time":["2026-12-11"],"weather_code":[2],"temperature_2m_max":[36],"temperature_2m_min":[27],
+                      "precipitation_sum":[0],"wind_speed_10m_max":[10],"precipitation_probability_max":[84]}}
+            """.trimIndent(),
+            5,
+        )
+        val c = f.current!!
+        assertEquals(35.4, c.feelsLikeC)
+        assertEquals(63, c.humidityPct)
+        assertEquals(0.0, c.uvIndex)
+        assertEquals(2, f.hours.size)
+        assertEquals("07:00", f.hours[1].clock)
+        assertEquals(com.geely.drivemem.core.model.weather.WeatherCondition.Rain, f.hours[1].condition)
+        assertEquals(40, f.hours[1].rainChancePct)
+        assertEquals(84, f.days.single().rainChancePct)
+    }
+
+    @Test
+    fun `geojs place joins city and region`() {
+        val geo = WeatherParser.ipLocation("""{"latitude":"10.8","longitude":"106.6","city":"Ho Chi Minh City","region":"Ho Chi Minh"}""")
+        assertEquals("Ho Chi Minh City, Ho Chi Minh", geo.place)
     }
 }
