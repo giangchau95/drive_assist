@@ -47,7 +47,9 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
     // display density) gets the same layout scaled to fit, so no card is squeezed or clipped.
     // A narrow window (split screen) switches to the vertical layout: it is laid out for a
     // 1000 dp wide window (760 dp for the small side of 7:3), scaled by width, and scrolls.
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    // The EX2's dock (climate / apps bar) floats over the bottom ~110 px of every app window
+    // without reporting an inset, so that band is kept free (car test 2026-12-11).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = CAR_DOCK_DP.dp)) {
         val aspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 2f
         val compact = aspect < com.geely.drivemem.core.designsystem.layout.COMPACT_ASPECT
         val scale = if (compact) {
@@ -95,6 +97,7 @@ private fun LocalizedApp(language: com.geely.drivemem.core.model.AppLanguage, co
 private const val DESIGN_WIDTH_DP = 1800f
 private const val DESIGN_HEIGHT_DP = 1080f
 private const val COMPACT_WIDTH_DP = 1000f
+private const val CAR_DOCK_DP = 110
 private const val NARROW_WIDTH_DP = 760f
 
 @Composable
@@ -106,7 +109,7 @@ private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 8.dp, top = 12.dp, bottom = if (compact) 12.dp else 32.dp, end = if (compact) 16.dp else 36.dp),
+                    .padding(start = 8.dp, top = 12.dp, bottom = 12.dp, end = if (compact) 16.dp else 36.dp),
             ) {
                 SideRail(
                     selected = state.destination,

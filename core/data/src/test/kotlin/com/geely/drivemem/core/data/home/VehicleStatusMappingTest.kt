@@ -17,7 +17,7 @@ class VehicleStatusMappingTest {
         car.setDoorOpen(PropIds.AREA_DOOR_REAR, true)
         car.setWindow(PropIds.AREA_WINDOW_ROW1_LEFT, 40)
         car.setProperty(PropIds.EV_INSTANT_CHARGE_RATE, 12_000_000f) // 12 kW into the battery
-        val s = VehicleStatusMapping.read(car, 1L)
+        val s = VehicleStatusMapping.read(car, 1L, doorsToo = true)
         assertTrue(s.doors.getValue(CarOpening.Trunk))
         assertFalse(s.doors.getValue(CarOpening.FrontLeft))
         assertEquals(40, s.windows[CarWindow.FrontLeft])
