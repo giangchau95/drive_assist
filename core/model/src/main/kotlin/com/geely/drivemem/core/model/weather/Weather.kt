@@ -1,0 +1,72 @@
+package com.geely.drivemem.core.model.weather
+
+/** WMO weather interpretation codes as open-meteo reports them, grouped for display. */
+enum class WeatherCondition(val label: String) {
+    Clear("Clear"),
+    PartlyCloudy("Partly cloudy"),
+    Cloudy("Cloudy"),
+    Fog("Fog"),
+    Drizzle("Drizzle"),
+    Rain("Rain"),
+    HeavyRain("Heavy rain"),
+    Thunderstorm("Thunderstorm"),
+    Snow("Snow"),
+    Unknown("—"),
+    ;
+
+    /** Wet roads and heavy rain cost range; used to flag days where efficiency may be worse. */
+    val wet: Boolean get() = this == Drizzle || this == Rain || this == HeavyRain || this == Thunderstorm
+
+    companion object {
+        fun fromWmo(code: Int?): WeatherCondition = when (code) {
+            null -> Unknown
+            0 -> Clear
+            1, 2 -> PartlyCloudy
+            3 -> Cloudy
+            45, 48 -> Fog
+            51, 53, 55, 56, 57 -> Drizzle
+            61, 63, 66, 80, 81 -> Rain
+            65, 67, 82 -> HeavyRain
+            95, 96, 99 -> Thunderstorm
+            in 71..77, 85, 86 -> Snow
+            else -> Unknown
+        }
+    }
+}
+
+/** One day of weather at the car's approximate location (local date yyyy-MM-dd). */
+data class DayWeather(
+    val date: String,
+    val condition: WeatherCondition,
+    val tempMaxC: Double?,
+    val tempMinC: Double?,
+    val precipitationMm: Double?,
+    val windMaxKmh: Double?,
+) {
+    val tempRange: String?
+        get() = if (tempMinC != null && tempMaxC != null) "%.0f–%.0f°C".format(java.util.Locale.US, tempMinC, tempMaxC) else null
+
+    /** "Rain · 24–29°C · 12 mm". */
+    val summary: String
+        get() = buildList {
+            add(condition.label)
+            tempRange?.let(::add)
+            precipitationMm?.takeIf { it >= 0.5 }?.let { add("%.0f mm".format(java.util.Locale.US, it)) }
+        }.joinToString(" · ")
+}
+
+data class CurrentWeather(
+    val condition: WeatherCondition,
+    val tempC: Double?,
+    val windKmh: Double?,
+    val isDay: Boolean,
+    val fetchedAtMs: Long,
+)
+
+/** Everything the weather repository knows: current conditions and past/next days by date. */
+data class WeatherSnapshot(
+    val current: CurrentWeather?,
+    val days: Map<String, DayWeather>,
+    /** Where the location came from: "gps", "ip" or null when unknown. */
+    val source: String?,
+)

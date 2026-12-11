@@ -74,6 +74,59 @@ class AndroidCarPropertySource(private val context: Context) : CarPropertySource
         null
     }
 
+    /**
+     * Reflection on purpose: CarPropertyConfig and getProperty differ between car library versions,
+     * and only getters are called. Never calls any set* method.
+     */
+    override fun listAll(): List<RawProperty> {
+        val manager = cpm ?: return emptyList()
+        val configs = try {
+            manager.javaClass.getMethod("getPropertyList").invoke(manager) as? List<*>
+        } catch (t: Throwable) {
+            Log.w(TAG, "getPropertyList: $t")
+            null
+        } ?: return emptyList()
+        val out = ArrayList<RawProperty>()
+        for (config in configs) {
+            if (config == null) continue
+            val id = (call(config, "getPropertyId") as? Int) ?: continue
+            val type = call(config, "getPropertyType") as? Class<*>
+            val areas = when (val a = call(config, "getAreaIds")) {
+                is IntArray -> a.toList()
+                is Array<*> -> a.mapNotNull { it as? Int }
+                else -> emptyList()
+            }.ifEmpty { listOf(0) }
+            for (area in areas) {
+                out += readRaw(manager, id, area, type)
+            }
+        }
+        return out
+    }
+
+    private fun readRaw(manager: CarPropertyManager, id: Int, area: Int, type: Class<*>?): RawProperty {
+        val typeName = type?.simpleName
+        return try {
+            val value = if (type != null) {
+                manager.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                    .invoke(manager, type, id, area)
+            } else {
+                manager.javaClass.getMethod("getProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                    .invoke(manager, id, area)
+            }
+            val raw = (value as? CarPropertyValue<*>)?.value ?: value
+            RawProperty(id, area, typeName, raw)
+        } catch (t: Throwable) {
+            val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+            RawProperty(id, area, typeName, null, cause.javaClass.simpleName)
+        }
+    }
+
+    private fun call(target: Any, method: String): Any? = try {
+        target.javaClass.getMethod(method).invoke(target)
+    } catch (_: Throwable) {
+        null
+    }
+
     override fun watch(prop: Int, listener: CarPropertySource.PropertyListener): Boolean {
         val manager = cpm ?: return false
         return try {

@@ -1,6 +1,7 @@
 package com.geely.drivemem.core.engine
 
 import com.geely.drivemem.core.engine.car.CarPropertySource
+import com.geely.drivemem.core.engine.car.RawProperty
 import com.geely.drivemem.core.engine.car.CarThread
 import com.geely.drivemem.core.engine.car.EngineClock
 
@@ -77,6 +78,10 @@ class FakeCarPropertySource : CarPropertySource {
     override fun readInt(prop: Int, area: Int): Int? = (get(prop, area) as? Number)?.toInt()
     override fun readFloat(prop: Int, area: Int): Float? = (get(prop, area) as? Number)?.toFloat()
     override fun readBoolean(prop: Int, area: Int): Boolean? = get(prop, area) as? Boolean
+
+    override fun listAll(): List<RawProperty> = values.entries
+        .sortedWith(compareBy({ it.key.first }, { it.key.second }))
+        .map { (k, v) -> RawProperty(k.first, maxOf(0, k.second), v.javaClass.simpleName, v) }
 
     override fun watch(prop: Int, listener: CarPropertySource.PropertyListener): Boolean {
         listeners[prop] = listener

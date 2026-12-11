@@ -14,6 +14,9 @@ import kotlin.math.abs
 interface GpsReader {
     /** Altitude in metres of the current fix, or null without a usable fix. */
     fun altitudeM(): Double?
+
+    /** Latitude and longitude of the current fix, or null without a usable fix. */
+    fun latLon(): Pair<Double, Double>? = null
 }
 
 @Singleton
@@ -29,6 +32,17 @@ class AndroidGpsReader @Inject constructor(
         if (abs(location.latitude) >= 1e-4 || abs(location.longitude) >= 1e-4) location.altitude else null
     } catch (t: Throwable) {
         Log.w(TAG, "gps read error: $t")
+        null
+    }
+
+    override fun latLon(): Pair<Double, Double>? = try {
+        val location = live ?: lastKnown()
+        if (location != null && (abs(location.latitude) >= 1e-4 || abs(location.longitude) >= 1e-4)) {
+            location.latitude to location.longitude
+        } else {
+            null
+        }
+    } catch (_: Throwable) {
         null
     }
 

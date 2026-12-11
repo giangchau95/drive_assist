@@ -60,6 +60,11 @@ class DailyScreenScreenshotTest {
             sessions = sessions,
         ),
         hourly = hourly,
+        weather = mapOf(
+            "2026-12-10" to com.geely.drivemem.core.model.weather.DayWeather(
+                "2026-12-10", com.geely.drivemem.core.model.weather.WeatherCondition.Rain, 31.0, 24.0, 12.0, 18.0,
+            ),
+        ),
     )
 
     private fun shot(name: String, appearance: Appearance, s: DailyUiState) {

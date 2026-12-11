@@ -1,6 +1,13 @@
 package com.geely.drivemem.ui
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +27,8 @@ import com.geely.drivemem.R
 import com.geely.drivemem.core.designsystem.component.DaBackground
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.feature.apps.AppsRoute
+import com.geely.drivemem.feature.dashboard.DashboardRoute
+import com.geely.drivemem.feature.inspector.InspectorRoute
 import com.geely.drivemem.feature.charging.ChargingBannerRoute
 import com.geely.drivemem.feature.charging.ChargingRoute
 import com.geely.drivemem.feature.daily.DailyRoute
@@ -51,16 +60,28 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                 Spacer(Modifier.width(24.dp))
                 Column(Modifier.weight(1f)) {
                     // Like the smali build: the charging banner sits on top of the stats tabs.
-                    if (state.destination != TopLevelDestination.Update && state.destination != TopLevelDestination.Apps) {
-                        ChargingBannerRoute()
-                    }
-                    Box(Modifier.weight(1f)) {
-                        when (state.destination) {
-                            TopLevelDestination.Update -> UpdateRoute()
-                            TopLevelDestination.Trends -> TrendsRoute()
-                            TopLevelDestination.Charging -> ChargingRoute()
-                            TopLevelDestination.Daily -> DailyRoute()
-                            TopLevelDestination.Apps -> AppsRoute()
+                    val stats = state.destination in STATS_TABS
+                    AnimatedVisibility(visible = stats, enter = fadeIn(), exit = fadeOut()) { ChargingBannerRoute() }
+                    AnimatedContent(
+                        targetState = state.destination,
+                        transitionSpec = {
+                            // Short fade with a small lift: smooth on the head unit's GPU, never in the way.
+                            (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(tween(260)) { it / 24 })
+                                .togetherWith(fadeOut(tween(120)))
+                        },
+                        label = "tab",
+                        modifier = Modifier.weight(1f),
+                    ) { destination ->
+                        Box(Modifier.fillMaxSize()) {
+                            when (destination) {
+                                TopLevelDestination.Home -> DashboardRoute(onOpenInspector = { onAction(ShellAction.Select(TopLevelDestination.Inspector)) })
+                                TopLevelDestination.Update -> UpdateRoute()
+                                TopLevelDestination.Trends -> TrendsRoute()
+                                TopLevelDestination.Charging -> ChargingRoute()
+                                TopLevelDestination.Daily -> DailyRoute()
+                                TopLevelDestination.Apps -> AppsRoute()
+                                TopLevelDestination.Inspector -> InspectorRoute()
+                            }
                         }
                     }
                 }
@@ -101,3 +122,5 @@ private fun NoticeToast(notice: ShellNotice?, onShown: () -> Unit) {
         onShown()
     }
 }
+
+private val STATS_TABS = setOf(TopLevelDestination.Daily, TopLevelDestination.Charging, TopLevelDestination.Trends)

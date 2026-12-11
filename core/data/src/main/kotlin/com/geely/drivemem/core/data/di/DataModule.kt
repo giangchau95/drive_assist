@@ -1,6 +1,14 @@
 package com.geely.drivemem.core.data.di
 
 import com.geely.drivemem.core.data.apps.AppsRepository
+import com.geely.drivemem.core.data.dashboard.DashboardRepository
+import com.geely.drivemem.core.data.dashboard.DefaultDashboardRepository
+import com.geely.drivemem.core.data.vhal.DefaultVhalInspectorRepository
+import com.geely.drivemem.core.data.vhal.VhalInspectorRepository
+import com.geely.drivemem.core.data.weather.DefaultWeatherRepository
+import com.geely.drivemem.core.data.weather.FileWeatherStore
+import com.geely.drivemem.core.data.weather.WeatherRepository
+import com.geely.drivemem.core.data.weather.WeatherStore
 import com.geely.drivemem.core.data.apps.BroadcastStoreClient
 import com.geely.drivemem.core.data.apps.DefaultAppsRepository
 import com.geely.drivemem.core.data.apps.StoreClient
@@ -30,6 +38,10 @@ internal interface DataModule {
     @Binds fun bindsChargingRepository(impl: DefaultChargingRepository): ChargingRepository
     @Binds fun bindsAppsRepository(impl: DefaultAppsRepository): AppsRepository
     @Binds fun bindsStoreClient(impl: BroadcastStoreClient): StoreClient
+    @Binds fun bindsWeatherRepository(impl: DefaultWeatherRepository): WeatherRepository
+    @Binds fun bindsWeatherStore(impl: FileWeatherStore): WeatherStore
+    @Binds fun bindsDashboardRepository(impl: DefaultDashboardRepository): DashboardRepository
+    @Binds fun bindsVhalInspectorRepository(impl: DefaultVhalInspectorRepository): VhalInspectorRepository
     @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository
     @Binds fun bindsInstalledVersionSource(impl: PackageManagerVersionSource): InstalledVersionSource
 }

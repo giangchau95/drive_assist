@@ -1,5 +1,6 @@
 package com.geely.drivemem.feature.daily
 
+import com.geely.drivemem.core.model.weather.DayWeather
 import com.geely.drivemem.core.model.ChargeSummary
 import com.geely.drivemem.core.model.stats.DayOverview
 import com.geely.drivemem.core.model.stats.DaySession
@@ -23,7 +24,12 @@ data class DailyUiState(
     val hourly: HourlySpeed? = null,
     val costDialog: CostDialog? = null,
     val notice: String? = null,
+    /** Weather per date (yyyy-MM-dd) at the car's approximate position. */
+    val weather: Map<String, DayWeather> = emptyMap(),
 ) {
+    /** Weather of the selected day, Day mode only. */
+    val dayWeather: DayWeather? get() = if (granularity == Granularity.DAY) overview?.date?.let(weather::get) else null
+
     val canPrev: Boolean get() = selected > 0
     val canNext: Boolean get() = selected in 0 until barKm.lastIndex
 }

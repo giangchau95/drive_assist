@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ShellUiState(
-    val destination: TopLevelDestination = TopLevelDestination.Daily,
+    val destination: TopLevelDestination = TopLevelDestination.Home,
     val appearance: Appearance = Appearance.Default,
     /** Green dot on the update button. */
     val updateAvailable: Boolean = false,
