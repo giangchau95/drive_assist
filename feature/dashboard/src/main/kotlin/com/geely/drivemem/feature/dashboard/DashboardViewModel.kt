@@ -7,10 +7,10 @@ import com.geely.drivemem.core.data.weather.WeatherRepository
 import com.geely.drivemem.core.data.home.ShortcutsRepository
 import com.geely.drivemem.core.data.home.VolumeRepository
 import com.geely.drivemem.core.data.home.SupplyVoltageRepository
-import com.geely.drivemem.core.data.home.TpmsRepository
+import com.geely.drivemem.core.data.home.VehicleStatusRepository
 import com.geely.drivemem.core.data.home.HomeSettingsRepository
 import com.geely.drivemem.core.model.home.HomeLayout
-import com.geely.drivemem.core.model.home.TireReading
+import com.geely.drivemem.core.model.home.VehicleStatus
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -32,7 +33,7 @@ class DashboardViewModel @Inject constructor(
     private val volumeRepository: VolumeRepository,
     private val shortcuts: ShortcutsRepository,
     supplyVoltage: SupplyVoltageRepository,
-    tpms: TpmsRepository,
+    vehicleStatus: VehicleStatusRepository,
     private val homeSettings: HomeSettingsRepository,
 ) : ViewModel() {
 
@@ -51,9 +52,14 @@ class DashboardViewModel @Inject constructor(
     val supplyVolts: StateFlow<Double?> = supplyVoltage.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Tyre pressures; null when the car has no TPMS property (the card then shows service only). */
-    val tires: StateFlow<List<TireReading>?> = tpms.observe()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Battery power and body state for the Power and Vehicle status cards (polled once a second). */
+    val status: StateFlow<VehicleStatus> = vehicleStatus.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VehicleStatus())
+
+    /** Last [POWER_HISTORY] power readings (kW), oldest first, for the Power card's sparkline. */
+    val powerHistory: StateFlow<List<Float>> = status
+        .runningFold(emptyList<Float>()) { acc, s -> s.powerKw?.let { (acc + it.toFloat()).takeLast(POWER_HISTORY) } ?: acc }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var loadJob: Job? = null
     private var volumeJob: Job? = null
@@ -64,7 +70,6 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { weather.snapshot.collect { w -> _uiState.update { it.copy(weather = w) } } }
         viewModelScope.launch { shortcuts.pinned.collect { p -> _uiState.update { it.copy(pinnedApps = p) } } }
         viewModelScope.launch { homeSettings.layout.collect { l -> _uiState.update { it.copy(layout = l) } } }
-        viewModelScope.launch { homeSettings.tireCare.collect { t -> _uiState.update { it.copy(tireCare = t) } } }
         refreshWeather()
     }
 
@@ -100,15 +105,6 @@ class DashboardViewModel @Inject constructor(
                     _uiState.update { it.copy(weatherRefreshing = false) }
                 }
             }
-            DashboardAction.OpenTireCare -> _uiState.update { it.copy(tireDialog = true) }
-            DashboardAction.CloseTireCare -> _uiState.update { it.copy(tireDialog = false) }
-            is DashboardAction.SetTireCare -> homeSettings.setTireCare(action.value)
-            DashboardAction.MarkServiced -> homeSettings.setTireCare(
-                homeSettings.tireCare.value.copy(
-                    lastServiceOdoKm = live.value.odometerKm ?: homeSettings.tireCare.value.lastServiceOdoKm,
-                    lastServiceMs = System.currentTimeMillis(),
-                ),
-            )
             DashboardAction.ToggleArrange -> _uiState.update { it.copy(arranging = !it.arranging) }
             is DashboardAction.MoveCard -> homeSettings.setLayout(homeSettings.layout.value.move(action.card, action.delta))
             DashboardAction.ResetLayout -> homeSettings.setLayout(HomeLayout())
@@ -144,5 +140,9 @@ class DashboardViewModel @Inject constructor(
 
     private fun refreshWeather() {
         viewModelScope.launch { runCatching { weather.refreshIfStale() } }
+    }
+
+    private companion object {
+        const val POWER_HISTORY = 60
     }
 }

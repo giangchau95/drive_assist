@@ -24,6 +24,10 @@ import java.util.Locale
  *   charge off|ac|dc · chargeKw kW · volts 12V battery (0 hides it, "auto" = simulated)
  *   tire bar|kPa (all wheels) · tireFL/tireFR/tireRL/tireRR one wheel · tireTemp °C (all)
  *   tires off (car without TPMS) | on (back to 2.5 bar)
+ *   power kW (fixed battery power, negative = regen; "auto" = simulated from speed)
+ *   doorFL/doorFR/doorRL/doorRR/hood/trunk open|close · doors open|close (all four)
+ *   winFL/winFR/winRL/winRR/sunroof 0..100 % · windows 0..100 (all four)
+ *   locked true|false · brake on|off · lights off|on|drl · body off (car without body data)
  *   prop <id> + value <number|true|false> · dump (prints every value)
  */
 internal class DemoAdbControl(private val car: DemoCarPropertySource) : BroadcastReceiver() {
@@ -67,7 +71,8 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
         }
         num("speed")?.let { v ->
             if (v > 0 && car.gear == PropIds.GEAR_PARK) errors += "speed needs gear D/R first" else {
-                car.setSpeed(v)
+                // Eased over a few seconds so the Power card shows acceleration and regen.
+                car.targetSpeed = v
                 done += "speed=$v"
             }
         }
@@ -95,6 +100,38 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
         num("tire")?.let { car.setTirePressure(null, kpa(it)); done += "tire=$it" }
         TIRE_EXTRAS.forEach { (key, area) -> num(key)?.let { car.setTirePressure(area, kpa(it)); done += "$key=$it" } }
         num("tireTemp")?.let { car.setTireTemp(null, it); done += "tireTemp=$it" }
+        x.get("power")?.toString()?.let { v ->
+            if (v.equals("auto", true)) { car.powerOverrideKw = null; done += "power=auto" }
+            else v.toFloatOrNull()?.let { car.powerOverrideKw = it; done += "power=$it" } ?: run { errors += "power=$v?" }
+        }
+        fun flag(key: String): Boolean? = x.get(key)?.toString()?.lowercase(Locale.US)?.let { v ->
+            when (v) {
+                "open", "on", "true", "1", "yes" -> true
+                "close", "closed", "off", "false", "0", "no" -> false
+                else -> { errors += "$key=$v?"; null }
+            }
+        }
+        x.get("body")?.toString()?.lowercase(Locale.US)?.let { v ->
+            when (v) {
+                "off", "none", "0", "false" -> car.clearBody()
+                else -> {
+                    DemoCarPropertySource.DOOR_AREAS.forEach { car.setDoorOpen(it, false) }
+                    DemoCarPropertySource.WINDOW_AREAS.forEach { car.setWindow(it, 0) }
+                    car.setLocked(true)
+                }
+            }
+            done += "body=$v"
+        }
+        flag("doors")?.let { car.setDoorOpen(null, it); done += "doors=$it" }
+        DOOR_EXTRAS.forEach { (key, area) -> flag(key)?.let { car.setDoorOpen(area, it); done += "$key=${if (it) "open" else "close"}" } }
+        num("windows")?.let { car.setWindow(null, it.toInt()); done += "windows=${it.toInt()}" }
+        WINDOW_EXTRAS.forEach { (key, area) -> num(key)?.let { car.setWindow(area, it.toInt()); done += "$key=${it.toInt()}" } }
+        flag("locked")?.let { car.setLocked(it); done += "locked=$it" }
+        flag("brake")?.let { car.setParkingBrake(it); done += "brake=$it" }
+        x.get("lights")?.toString()?.lowercase(Locale.US)?.let { v ->
+            val s = when (v) { "off", "0" -> 0; "on", "1" -> 1; "drl", "2", "daytime" -> 2; else -> null }
+            if (s == null) errors += "lights=$v?" else { car.setHeadlights(s); done += "lights=$v" }
+        }
         x.get("prop")?.toString()?.toIntOrNull()?.let { id ->
             val raw = x.get("value")?.toString()
             val value: Any? = when {
@@ -113,8 +150,9 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
 
         val state = String.format(
             Locale.US,
-            "gear=%s speed=%.0f soc=%.0f charge=%s ac=%s odo=%.1f tires=%s",
-            gearName(car.gear), car.speed, car.soc, car.chargeMode, if (car.acOn) "on" else "off", car.odometer,
+            "gear=%s speed=%.0f→%s kW=%.1f soc=%.0f charge=%s ac=%s odo=%.1f tires=%s",
+            gearName(car.gear), car.speed, car.targetSpeed?.let { String.format(Locale.US, "%.0f", it) } ?: "-",
+            -(car.readFloat(PropIds.EV_INSTANT_CHARGE_RATE, 0) ?: 0f) / 1_000_000f, car.soc, car.chargeMode, if (car.acOn) "on" else "off", car.odometer,
             DemoCarPropertySource.TIRE_AREAS.joinToString("/") { a -> car.tirePressure(a)?.let { String.format(Locale.US, "%.0f", it) } ?: "-" },
         )
         val text = buildString {
@@ -144,6 +182,8 @@ internal class DemoAdbControl(private val car: DemoCarPropertySource) : Broadcas
 
     companion object {
         private val TIRE_EXTRAS = listOf("tireFL" to 0x1, "tireFR" to 0x2, "tireRL" to 0x4, "tireRR" to 0x8)
+        private val DOOR_EXTRAS = listOf("doorFL", "doorFR", "doorRL", "doorRR", "hood", "trunk").zip(DemoCarPropertySource.DOOR_AREAS)
+        private val WINDOW_EXTRAS = listOf("winFL", "winFR", "winRL", "winRR", "sunroof").zip(DemoCarPropertySource.WINDOW_AREAS)
         const val ACTION = "com.geely.drivemem.DEMO_CAR"
         private const val TAG = "DA-DemoAdb"
     }

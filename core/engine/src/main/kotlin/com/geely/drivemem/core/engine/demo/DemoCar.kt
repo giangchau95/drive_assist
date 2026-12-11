@@ -37,6 +37,13 @@ class DemoCarPropertySource : CarPropertySource {
             areaValues[areaKey(PropIds.TIRE_PRESSURE, area)] = floatArrayOf(240f, 250f, 250f, 248f)[i]
             areaValues[areaKey(PropIds.TIRE_TEMPERATURE, area)] = floatArrayOf(28f, 29f, 27f, 27f)[i]
         }
+        // Body: everything closed and locked, parking brake on, lights off.
+        DOOR_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_POS, it)] = 0 }
+        WINDOW_AREAS.forEach { areaValues[areaKey(PropIds.WINDOW_POS, it)] = 0 }
+        LOCK_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_LOCK, it)] = true }
+        values[PropIds.PARKING_BRAKE_ON] = true
+        values[PropIds.HEADLIGHTS_STATE] = 0
+        values[PropIds.EV_INSTANT_CHARGE_RATE] = -300_000f // 0.3 kW standby
     }
 
     private fun areaKey(prop: Int, area: Int): Long = (prop.toLong() shl 32) or (area.toLong() and 0xffffffffL)
@@ -139,6 +146,59 @@ class DemoCarPropertySource : CarPropertySource {
     /** Tyre temperature in °C, same rules as [setTirePressure]. */
     fun setTireTemp(area: Int?, c: Float) = setTire(PropIds.TIRE_TEMPERATURE, area, c, allowZero = true)
 
+    // --- Body and power (Home "Vehicle status" and "Power" cards) ---------------------------------
+
+    /** Door (or hood / trunk) area from [DOOR_AREAS], or every side door when null. */
+    fun setDoorOpen(area: Int?, open: Boolean) {
+        (area?.let { listOf(it) } ?: LOCK_AREAS).forEach { areaValues[areaKey(PropIds.DOOR_POS, it)] = if (open) 100 else 0 }
+        if (open) setLocked(false)
+    }
+
+    /** Window area from [WINDOW_AREAS], or all four side windows when null; percent open. */
+    fun setWindow(area: Int?, pct: Int) {
+        (area?.let { listOf(it) } ?: WINDOW_AREAS.take(4)).forEach { areaValues[areaKey(PropIds.WINDOW_POS, it)] = pct.coerceIn(0, 100) }
+    }
+
+    fun setLocked(locked: Boolean) = LOCK_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_LOCK, it)] = locked }
+
+    fun setParkingBrake(on: Boolean) = set(PropIds.PARKING_BRAKE_ON, on)
+
+    fun setHeadlights(state: Int) = set(PropIds.HEADLIGHTS_STATE, state)
+
+    /** Removes the body values: the card then shows what a car that reports none would. */
+    fun clearBody() {
+        DOOR_AREAS.forEach { areaValues.remove(areaKey(PropIds.DOOR_POS, it)) }
+        WINDOW_AREAS.forEach { areaValues.remove(areaKey(PropIds.WINDOW_POS, it)) }
+        LOCK_AREAS.forEach { areaValues.remove(areaKey(PropIds.DOOR_LOCK, it)) }
+    }
+
+    /** Fixed battery power in kW (positive = using energy); null = simulated from speed. */
+    @Volatile var powerOverrideKw: Float? = null
+
+    /** Speed the live simulation eases towards (adb), so speeding up and braking take a few seconds. */
+    @Volatile var targetSpeed: Float? = null
+
+    private var lastSpeed = 0f
+
+    /** Power the simulation reports, in kW (positive = using energy). */
+    private fun simulatedPowerKw(): Float {
+        powerOverrideKw?.let { return it }
+        if (plugged) {
+            val kw = (readFloat(PropIds.CHARGE_WORK_CURRENT, 0) ?: 0f) * (readFloat(PropIds.CHARGE_WORK_VOLTAGE, 0) ?: 0f) / 1000f
+            if (kw > 0f) return -kw
+        }
+        val v = speed
+        val dv = v - lastSpeed
+        val ac = if (acOn) 1.4f else 0f
+        if (v <= 0.5f) return 0.3f + ac
+        val cruise = 1.0f + 0.0026f * v * v + ac
+        return when {
+            dv < -0.5f -> -(minOf(60f, -dv * 4f + v * 0.15f)) // braking: regen
+            dv > 0.5f -> cruise + dv * 3.5f
+            else -> cruise
+        }
+    }
+
     /** Removes every tyre value: the car then looks like one without TPMS. */
     fun clearTires() {
         TIRE_AREAS.forEach {
@@ -168,6 +228,12 @@ class DemoCarPropertySource : CarPropertySource {
      */
     fun step(seconds: Double, speedUp: Double = 1.0, chargeSpeedUp: Double = 1.0) {
         val dt = seconds * speedUp
+        targetSpeed?.let { target ->
+            val v0 = speed
+            val next = if (target > v0) minOf(target, v0 + 8f * seconds.toFloat()) else maxOf(target, v0 - 10f * seconds.toFloat())
+            setSpeed(next)
+            if (next == target) targetSpeed = null
+        }
         val v = speed
         if (v > 0f && gear != PropIds.GEAR_PARK) {
             val km = v * dt / 3600.0
@@ -217,6 +283,8 @@ class DemoCarPropertySource : CarPropertySource {
                     return@Thread
                 }
                 step(1.0, chargeSpeedUp = 20.0)
+                set(PropIds.EV_INSTANT_CHARGE_RATE, -simulatedPowerKw() * 1_000_000f)
+                lastSpeed = speed
                 if (++ticks % 10 == 0L) save()
             }
         }, "DA-DemoCar").apply { isDaemon = true }.start()
@@ -241,12 +309,22 @@ class DemoCarPropertySource : CarPropertySource {
         const val RANGE_PER_PCT = 4f
         /** VehicleAreaWheel: FL, FR, RL, RR. */
         val TIRE_AREAS = listOf(0x1, 0x2, 0x4, 0x8)
+        /** Side doors, hood, trunk. */
+        val DOOR_AREAS = listOf(
+            PropIds.AREA_DOOR_ROW1_LEFT, PropIds.AREA_DOOR_ROW1_RIGHT, PropIds.AREA_DOOR_ROW2_LEFT, PropIds.AREA_DOOR_ROW2_RIGHT,
+            PropIds.AREA_DOOR_HOOD, PropIds.AREA_DOOR_REAR,
+        )
+        val LOCK_AREAS = DOOR_AREAS.take(4)
+        /** Four side windows, then the sunroof. */
+        val WINDOW_AREAS = listOf(
+            PropIds.AREA_WINDOW_ROW1_LEFT, PropIds.AREA_WINDOW_ROW1_RIGHT, PropIds.AREA_WINDOW_ROW2_LEFT, PropIds.AREA_WINDOW_ROW2_RIGHT,
+            PropIds.AREA_WINDOW_ROOF_TOP_1,
+        )
         private const val KEY_ODO = "car_odo"
         private const val KEY_SOC = "car_soc"
 
         private val EXTRA = mapOf(
             291504388 to 0.42f, // PERF_STEERING_ANGLE-ish sample value
-            287310850 to 1, // INFO_EV_CONNECTOR_TYPE
             291504905 to 39400f, // INFO_EV_BATTERY_CAPACITY (Wh)
             356517120 to 22.5f, // HVAC temperature set
             356517121 to 3, // HVAC fan speed

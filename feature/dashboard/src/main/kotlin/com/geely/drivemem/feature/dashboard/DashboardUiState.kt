@@ -6,7 +6,6 @@ import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.home.HomeCard
 import com.geely.drivemem.core.model.home.HomeLayout
 import com.geely.drivemem.core.model.home.LauncherApp
-import com.geely.drivemem.core.model.home.TireCareSettings
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
 import com.geely.drivemem.core.model.weather.WeatherTimeZoneMode
 import java.text.SimpleDateFormat
@@ -29,9 +28,6 @@ data class DashboardUiState(
     val layout: HomeLayout = HomeLayout(),
     /** Arrange mode: cards show move handles instead of their own controls. */
     val arranging: Boolean = false,
-    /** Tyres & service settings dialog. */
-    val tireDialog: Boolean = false,
-    val tireCare: TireCareSettings = TireCareSettings(),
 )
 
 sealed interface DashboardAction {
@@ -51,11 +47,6 @@ sealed interface DashboardAction {
     data class TogglePin(val packageName: String) : DashboardAction
     data class SetTimeZone(val mode: WeatherTimeZoneMode, val manualId: String? = null) : DashboardAction
 
-    data object OpenTireCare : DashboardAction
-    data object CloseTireCare : DashboardAction
-    data class SetTireCare(val value: TireCareSettings) : DashboardAction
-    /** Records a service now, at the current odometer. */
-    data object MarkServiced : DashboardAction
     data object ToggleArrange : DashboardAction
     data class MoveCard(val card: HomeCard, val delta: Int) : DashboardAction
     data object ResetLayout : DashboardAction

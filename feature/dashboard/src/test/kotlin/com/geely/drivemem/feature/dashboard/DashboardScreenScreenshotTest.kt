@@ -85,13 +85,18 @@ class DashboardScreenScreenshotTest {
 
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
 
-    /** Front left a little low (2.1 bar under the 2.2 bar default). */
-    private val tires = com.geely.drivemem.core.model.home.Wheel.entries.mapIndexed { i, w ->
-        com.geely.drivemem.core.model.home.TireReading(w, listOf(210.0, 250.0, 250.0, 248.0)[i], listOf(28.0, 29.0, 27.0, 27.0)[i])
-    }
-
-    /** Serviced 9,700 km ago: the reminder is "soon". */
-    private val tireCare = com.geely.drivemem.core.model.home.TireCareSettings(lastServiceOdoKm = 2_645.0, lastServiceMs = now - 200L * 86_400_000L)
+    /** Parked, rear left door and trunk open, front left window half down. */
+    private val status = com.geely.drivemem.core.model.home.VehicleStatus(
+        powerKw = -6.6,
+        doors = com.geely.drivemem.core.model.home.CarOpening.entries.associateWith {
+            it == com.geely.drivemem.core.model.home.CarOpening.RearLeft || it == com.geely.drivemem.core.model.home.CarOpening.Trunk
+        },
+        windows = com.geely.drivemem.core.model.home.CarWindow.entries.associateWith { if (it == com.geely.drivemem.core.model.home.CarWindow.FrontLeft) 50 else 0 },
+        locked = false,
+        parkingBrake = true,
+        headlights = 0,
+    )
+    private val powerHistory = (0 until 60).map { i -> (kotlin.math.sin(i / 6.0) * 18 + 4).toFloat() }
 
     private fun shot(
         name: String,
@@ -99,12 +104,13 @@ class DashboardScreenScreenshotTest {
         live: LiveCar,
         state: DashboardUiState,
         lang: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.English,
-        tires: List<com.geely.drivemem.core.model.home.TireReading>? = this.tires,
+        status: com.geely.drivemem.core.model.home.VehicleStatus = this.status,
+        compact: Boolean = false,
     ) {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang), tires = tires) }
+                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang), status = status, powerHistory = powerHistory, compact = compact) }
                 }
             }
         }
@@ -112,7 +118,7 @@ class DashboardScreenScreenshotTest {
     }
 
     @Test
-    fun dark() = shot("dashboard_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare))
+    fun dark() = shot("dashboard_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11"))
 
     @Test
     fun light() = shot("dashboard_light", Appearance.Light, live.copy(gear = "D", speedKmh = 54.0, plugged = false), DashboardUiState(summary, weather, "2026-12-11"))
@@ -185,28 +191,23 @@ class DashboardScreenScreenshotTest {
     fun weatherPanelLight() = panelShot("weather_panel_light", Appearance.Light)
 
     @Test
-    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState(), tires = null)
+    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState(), status = com.geely.drivemem.core.model.home.VehicleStatus())
 
     @Test
-    fun tyresAndArrange() = shot(
+    fun arrange() = shot(
         "dashboard_arrange_dark",
         Appearance.Dark,
         live,
         DashboardUiState(
-            summary, weather, "2026-12-11", tireCare = tireCare, arranging = true,
-            layout = com.geely.drivemem.core.model.home.HomeLayout().move(com.geely.drivemem.core.model.home.HomeCard.Tires, -2),
+            summary, weather, "2026-12-11", arranging = true,
+            layout = com.geely.drivemem.core.model.home.HomeLayout().move(com.geely.drivemem.core.model.home.HomeCard.Power, -2),
         ),
     )
 
     @Test
-    fun tyreDialog() = shot(
-        "dashboard_tyres_dialog_vi",
-        Appearance.Dark,
-        live,
-        DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare, tireDialog = true),
-        com.geely.drivemem.core.model.AppLanguage.Vietnamese,
-    )
+    fun noBodyData() = shot("dashboard_no_body_light", Appearance.Light, live, DashboardUiState(summary, weather, "2026-12-11"), status = com.geely.drivemem.core.model.home.VehicleStatus())
 
     @Test
-    fun noTpms() = shot("dashboard_no_tpms_light", Appearance.Light, live, DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare), tires = null)
+    @Config(qualifiers = "w1000dp-h1080dp-mdpi")
+    fun splitScreen() = shot("dashboard_split_vi_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11"), com.geely.drivemem.core.model.AppLanguage.Vietnamese, compact = true)
 }

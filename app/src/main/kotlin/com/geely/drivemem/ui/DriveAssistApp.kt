@@ -45,11 +45,20 @@ import com.geely.drivemem.navigation.TopLevelDestination
 fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
     // Laid out for a 1800 x 1080 dp landscape screen; any other screen (an emulator, another
     // display density) gets the same layout scaled to fit, so no card is squeezed or clipped.
+    // A narrow window (split screen) switches to the vertical layout: it is laid out for a
+    // 1000 dp wide window (760 dp for the small side of 7:3), scaled by width, and scrolls.
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scale = minOf(maxWidth.value / DESIGN_WIDTH_DP, maxHeight.value / DESIGN_HEIGHT_DP).coerceIn(0.4f, 1.15f)
+        val aspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 2f
+        val compact = aspect < com.geely.drivemem.core.designsystem.layout.COMPACT_ASPECT
+        val scale = if (compact) {
+            (maxWidth.value / (if (aspect < 0.75f) NARROW_WIDTH_DP else COMPACT_WIDTH_DP)).coerceIn(0.4f, 1.15f)
+        } else {
+            minOf(maxWidth.value / DESIGN_WIDTH_DP, maxHeight.value / DESIGN_HEIGHT_DP).coerceIn(0.4f, 1.15f)
+        }
         val base = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, base.fontScale),
+            com.geely.drivemem.core.designsystem.layout.LocalCompact provides compact,
         ) {
             LocalizedApp(state.language) { ScaledApp(state, onAction) }
         }
@@ -85,16 +94,19 @@ private fun LocalizedApp(language: com.geely.drivemem.core.model.AppLanguage, co
 
 private const val DESIGN_WIDTH_DP = 1800f
 private const val DESIGN_HEIGHT_DP = 1080f
+private const val COMPACT_WIDTH_DP = 1000f
+private const val NARROW_WIDTH_DP = 760f
 
 @Composable
 private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
+    val compact = com.geely.drivemem.core.designsystem.layout.LocalCompact.current
     DaTheme(appearance = state.appearance) {
         DaBackground {
             Row(
                 Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 8.dp, top = 12.dp, bottom = 32.dp, end = 36.dp),
+                    .padding(start = 8.dp, top = 12.dp, bottom = if (compact) 12.dp else 32.dp, end = if (compact) 16.dp else 36.dp),
             ) {
                 SideRail(
                     selected = state.destination,
@@ -103,7 +115,7 @@ private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     onSelect = { onAction(ShellAction.Select(it)) },
                     onCycleAppearance = { onAction(ShellAction.CycleAppearance) },
                 )
-                Spacer(Modifier.width(24.dp))
+                Spacer(Modifier.width(if (compact) 12.dp else 24.dp))
                 Column(Modifier.weight(1f)) {
                     // Like the smali build: the charging banner sits on top of the stats tabs.
                     val stats = state.destination in STATS_TABS
