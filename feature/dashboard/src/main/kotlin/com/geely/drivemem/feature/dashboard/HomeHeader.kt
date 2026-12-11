@@ -57,6 +57,9 @@ internal fun HomeHeader(
     onToggleLanguage: () -> Unit,
     onOpenInspector: () -> Unit,
     modifier: Modifier = Modifier,
+    arranging: Boolean = false,
+    onToggleArrange: () -> Unit = {},
+    onResetLayout: () -> Unit = {},
 ) {
     Row(
         modifier.fillMaxWidth().padding(bottom = DaBlockGap),
@@ -81,6 +84,8 @@ internal fun HomeHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (arranging) TextChip(tr("Default", "Mặc định"), highlighted = false, onClick = onResetLayout)
+            TextChip(if (arranging) tr("Done", "Xong") else tr("⇄ Arrange", "⇄ Sắp xếp"), highlighted = arranging, onClick = onToggleArrange)
             if (supplyVolts != null) BatteryChip(supplyVolts)
             ClockChip(nowMs)
             LanguageSwitch(language, onToggleLanguage)
@@ -148,6 +153,24 @@ private fun HeaderChip(modifier: Modifier = Modifier, content: @Composable () ->
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+/** Header button with a text label (Arrange / Done). */
+@Composable
+private fun TextChip(text: String, highlighted: Boolean, onClick: () -> Unit) {
+    val c = DaTheme.colors
+    Box(
+        Modifier
+            .height(64.dp)
+            .clip(DaTheme.shapes.control)
+            .background(if (highlighted) c.accent else c.tile)
+            .border(DaTheme.shapes.strokeWidth, if (highlighted) c.accent else c.stroke, DaTheme.shapes.control)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = if (highlighted) c.onAccent else c.text)
+    }
 }
 
 /** 12 V battery: a healthy supply is green, low is amber, very low is red. */

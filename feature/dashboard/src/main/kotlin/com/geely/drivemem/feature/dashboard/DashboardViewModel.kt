@@ -7,6 +7,10 @@ import com.geely.drivemem.core.data.weather.WeatherRepository
 import com.geely.drivemem.core.data.home.ShortcutsRepository
 import com.geely.drivemem.core.data.home.VolumeRepository
 import com.geely.drivemem.core.data.home.SupplyVoltageRepository
+import com.geely.drivemem.core.data.home.TpmsRepository
+import com.geely.drivemem.core.data.home.HomeSettingsRepository
+import com.geely.drivemem.core.model.home.HomeLayout
+import com.geely.drivemem.core.model.home.TireReading
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +32,8 @@ class DashboardViewModel @Inject constructor(
     private val volumeRepository: VolumeRepository,
     private val shortcuts: ShortcutsRepository,
     supplyVoltage: SupplyVoltageRepository,
+    tpms: TpmsRepository,
+    private val homeSettings: HomeSettingsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -45,6 +51,10 @@ class DashboardViewModel @Inject constructor(
     val supplyVolts: StateFlow<Double?> = supplyVoltage.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Tyre pressures; null when the car has no TPMS property (the card then shows service only). */
+    val tires: StateFlow<List<TireReading>?> = tpms.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private var loadJob: Job? = null
     private var volumeJob: Job? = null
 
@@ -53,6 +63,8 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { repository.updates.collect { load() } }
         viewModelScope.launch { weather.snapshot.collect { w -> _uiState.update { it.copy(weather = w) } } }
         viewModelScope.launch { shortcuts.pinned.collect { p -> _uiState.update { it.copy(pinnedApps = p) } } }
+        viewModelScope.launch { homeSettings.layout.collect { l -> _uiState.update { it.copy(layout = l) } } }
+        viewModelScope.launch { homeSettings.tireCare.collect { t -> _uiState.update { it.copy(tireCare = t) } } }
         refreshWeather()
     }
 
@@ -88,6 +100,18 @@ class DashboardViewModel @Inject constructor(
                     _uiState.update { it.copy(weatherRefreshing = false) }
                 }
             }
+            DashboardAction.OpenTireCare -> _uiState.update { it.copy(tireDialog = true) }
+            DashboardAction.CloseTireCare -> _uiState.update { it.copy(tireDialog = false) }
+            is DashboardAction.SetTireCare -> homeSettings.setTireCare(action.value)
+            DashboardAction.MarkServiced -> homeSettings.setTireCare(
+                homeSettings.tireCare.value.copy(
+                    lastServiceOdoKm = live.value.odometerKm ?: homeSettings.tireCare.value.lastServiceOdoKm,
+                    lastServiceMs = System.currentTimeMillis(),
+                ),
+            )
+            DashboardAction.ToggleArrange -> _uiState.update { it.copy(arranging = !it.arranging) }
+            is DashboardAction.MoveCard -> homeSettings.setLayout(homeSettings.layout.value.move(action.card, action.delta))
+            DashboardAction.ResetLayout -> homeSettings.setLayout(HomeLayout())
             is DashboardAction.SetTimeZone -> viewModelScope.launch {
                 runCatching { weather.setTimeZone(action.mode, action.manualId) }
             }

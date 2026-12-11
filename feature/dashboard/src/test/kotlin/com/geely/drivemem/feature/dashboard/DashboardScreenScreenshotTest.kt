@@ -85,17 +85,26 @@ class DashboardScreenScreenshotTest {
 
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
 
+    /** Front left a little low (2.1 bar under the 2.2 bar default). */
+    private val tires = com.geely.drivemem.core.model.home.Wheel.entries.mapIndexed { i, w ->
+        com.geely.drivemem.core.model.home.TireReading(w, listOf(210.0, 250.0, 250.0, 248.0)[i], listOf(28.0, 29.0, 27.0, 27.0)[i])
+    }
+
+    /** Serviced 9,700 km ago: the reminder is "soon". */
+    private val tireCare = com.geely.drivemem.core.model.home.TireCareSettings(lastServiceOdoKm = 2_645.0, lastServiceMs = now - 200L * 86_400_000L)
+
     private fun shot(
         name: String,
         appearance: Appearance,
         live: LiveCar,
         state: DashboardUiState,
         lang: com.geely.drivemem.core.model.AppLanguage = com.geely.drivemem.core.model.AppLanguage.English,
+        tires: List<com.geely.drivemem.core.model.home.TireReading>? = this.tires,
     ) {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang)) }
+                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 13.9, lang), tires = tires) }
                 }
             }
         }
@@ -103,7 +112,7 @@ class DashboardScreenScreenshotTest {
     }
 
     @Test
-    fun dark() = shot("dashboard_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11"))
+    fun dark() = shot("dashboard_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare))
 
     @Test
     fun light() = shot("dashboard_light", Appearance.Light, live.copy(gear = "D", speedKmh = 54.0, plugged = false), DashboardUiState(summary, weather, "2026-12-11"))
@@ -176,5 +185,28 @@ class DashboardScreenScreenshotTest {
     fun weatherPanelLight() = panelShot("weather_panel_light", Appearance.Light)
 
     @Test
-    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState())
+    fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState(), tires = null)
+
+    @Test
+    fun tyresAndArrange() = shot(
+        "dashboard_arrange_dark",
+        Appearance.Dark,
+        live,
+        DashboardUiState(
+            summary, weather, "2026-12-11", tireCare = tireCare, arranging = true,
+            layout = com.geely.drivemem.core.model.home.HomeLayout().move(com.geely.drivemem.core.model.home.HomeCard.Tires, -2),
+        ),
+    )
+
+    @Test
+    fun tyreDialog() = shot(
+        "dashboard_tyres_dialog_vi",
+        Appearance.Dark,
+        live,
+        DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare, tireDialog = true),
+        com.geely.drivemem.core.model.AppLanguage.Vietnamese,
+    )
+
+    @Test
+    fun noTpms() = shot("dashboard_no_tpms_light", Appearance.Light, live, DashboardUiState(summary, weather, "2026-12-11", tireCare = tireCare), tires = null)
 }
