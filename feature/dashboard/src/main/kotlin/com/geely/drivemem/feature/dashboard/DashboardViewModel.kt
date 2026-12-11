@@ -48,6 +48,19 @@ class DashboardViewModel @Inject constructor(
             DashboardAction.OpenInspector, DashboardAction.OpenSystemDateSettings -> Unit // handled by the route
             DashboardAction.OpenTimeZone -> _uiState.update { it.copy(timeZoneDialog = true) }
             DashboardAction.CloseTimeZone -> _uiState.update { it.copy(timeZoneDialog = false) }
+            DashboardAction.OpenWeather -> {
+                _uiState.update { it.copy(weatherPanel = true) }
+                refreshWeather()
+            }
+            DashboardAction.CloseWeather -> _uiState.update { it.copy(weatherPanel = false) }
+            DashboardAction.RefreshWeather -> {
+                if (_uiState.value.weatherRefreshing) return
+                _uiState.update { it.copy(weatherRefreshing = true) }
+                viewModelScope.launch {
+                    runCatching { weather.refresh() }
+                    _uiState.update { it.copy(weatherRefreshing = false) }
+                }
+            }
             is DashboardAction.SetTimeZone -> viewModelScope.launch {
                 runCatching { weather.setTimeZone(action.mode, action.manualId) }
             }

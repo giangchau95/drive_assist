@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -170,6 +171,7 @@ fun DashboardScreen(
         Spacer(Modifier.height(24.dp))
     }
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
+    if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
 }
 
 @Composable
@@ -302,8 +304,15 @@ private fun WeatherCard(
     val c = DaTheme.colors
     val current = weather.current
     val day = weather.days[today]
-    DaCard(modifier, contentPadding = PaddingValues(22.dp)) {
-        CardTitle("Weather")
+    DaCard(
+        modifier
+            .clip(DaTheme.shapes.card)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onAction(DashboardAction.OpenWeather) },
+        contentPadding = PaddingValues(22.dp),
+    ) {
+        com.geely.drivemem.core.designsystem.component.DaCardTitle("Weather") {
+            Text("Details ›", style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold), color = c.cool)
+        }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             DaWeatherIcon(current?.condition ?: day?.condition ?: com.geely.drivemem.core.model.weather.WeatherCondition.Unknown, size = 72.dp, isDay = current?.isDay ?: true)
             Spacer(Modifier.width(14.dp))
