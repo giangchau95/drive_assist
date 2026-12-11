@@ -31,7 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaBackground
 import com.geely.drivemem.core.designsystem.component.DaButton
 import com.geely.drivemem.core.designsystem.component.DaButtonStyle
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaDialog
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.Appearance
@@ -56,20 +58,17 @@ fun UpdateScreen(
     display: DisplayInfo? = rememberDisplayInfo(),
 ) {
     val spacing = DaTheme.spacing
-    Row(modifier = modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+    Column(modifier.fillMaxSize()) {
+    DaScreenHeader(
+        title = stringResource(R.string.update_title),
+        subtitle = stringResource(
+            R.string.update_installed,
+            uiState.installed.appVersionName,
+            uiState.installed.appVersionCode,
+        ),
+    )
+    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
         DaCard(modifier = Modifier.weight(1.6f).fillMaxWidth()) {
-            Text(stringResource(R.string.update_title), style = DaTheme.typography.title, color = DaTheme.colors.text)
-            Spacer(Modifier.height(spacing.xs))
-            Text(
-                stringResource(
-                    R.string.update_installed,
-                    uiState.installed.appVersionName,
-                    uiState.installed.appVersionCode,
-                ),
-                style = DaTheme.typography.bodyDim,
-                color = DaTheme.colors.textDim,
-            )
-            Spacer(Modifier.height(spacing.md))
             StatusLine(uiState.status)
             Spacer(Modifier.height(spacing.sm))
             Changelog(uiState.release, Modifier.weight(1f, fill = false))
@@ -107,6 +106,7 @@ fun UpdateScreen(
                 )
             }
         }
+    }
     }
     if (uiState.confirmingUninstall) {
         DaDialog(

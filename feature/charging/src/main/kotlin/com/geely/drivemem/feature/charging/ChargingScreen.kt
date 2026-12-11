@@ -43,8 +43,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaButton
-import com.geely.drivemem.core.designsystem.component.DaButtonStyle
+import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaScreenHeader
+import com.geely.drivemem.core.designsystem.component.DaSegmented
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.ChargeSummary
 import com.geely.drivemem.core.model.charging.ChargingOverview
@@ -69,18 +71,19 @@ fun ChargingRoute(modifier: Modifier = Modifier, viewModel: ChargingViewModel = 
 @Composable
 fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Charging stats", style = DaTheme.typography.title, color = DaTheme.colors.text)
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KpiCard(uiState.overview, Modifier.weight(7f))
-            Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PeriodButton("Last 30 days", 30, uiState.periodDays, onAction)
-                PeriodButton("Last 12 months", 365, uiState.periodDays, onAction)
-            }
+        DaScreenHeader("Charging stats") {
+            DaSegmented(
+                options = listOf(30, 365),
+                selected = uiState.periodDays,
+                label = { if (it == 30) "Last 30 days" else "Last 12 months" },
+                onSelect = { onAction(ChargingAction.SelectPeriod(it)) },
+            )
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KpiCard(uiState.overview)
+        Row(Modifier.padding(top = DaBlockGap), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             SessionsCard(uiState, onAction, Modifier.weight(46f))
-            Column(Modifier.weight(54f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DaCard(contentPadding = PaddingValues(14.dp)) {
+            Column(Modifier.weight(54f), verticalArrangement = Arrangement.spacedBy(DaBlockGap)) {
+                DaCard(contentPadding = PaddingValues(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CardLabel("Battery range · chronological", Modifier.weight(1f))
                         Text("● AC", style = DaTheme.typography.caption, color = DaTheme.colors.accent)
@@ -112,26 +115,14 @@ private fun CardLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PeriodButton(label: String, days: Int, selected: Int, onAction: (ChargingAction) -> Unit) {
-    DaButton(
-        label,
-        { onAction(ChargingAction.SelectPeriod(days)) },
-        Modifier.fillMaxWidth(),
-        style = if (days == selected) DaButtonStyle.Primary else DaButtonStyle.Secondary,
-    )
-}
-
-@Composable
 private fun KpiCard(o: ChargingOverview?, modifier: Modifier = Modifier) {
     val dash = "—"
-    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
+    DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        // One row of six on the wide head-unit screen.
         Row {
             Tile(o?.count?.toString() ?: dash, "charges", Modifier.weight(1f))
             Tile(o?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh) } ?: dash, "Energy", Modifier.weight(1f), DaTheme.colors.cool)
             Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, "Total cost", Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(12.dp))
-        Row {
             Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, "Cost / kWh", Modifier.weight(1f))
             Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, "Cost / 100 km", Modifier.weight(1f))
             Tile(o?.let { String.format(Locale.US, "%.0f km", it.distanceKm) } ?: dash, "Distance", Modifier.weight(1f), DaTheme.colors.textDim)
