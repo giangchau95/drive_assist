@@ -1,5 +1,6 @@
 package com.geely.drivemem.ui
 
+import com.geely.drivemem.ui.demo.DemoOverlay
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -86,6 +87,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     }
                 }
             }
+            if (com.geely.drivemem.BuildConfig.DEMO) DemoOverlay()
             state.helperPrompt?.let { prompt ->
                 HelperUpdatePrompt(
                     error = prompt.error,

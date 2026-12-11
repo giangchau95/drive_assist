@@ -98,7 +98,8 @@ fun DashboardScreen(
     nowMs: Long,
     volume: VolumeState = VolumeState(),
 ) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // Fixed to one screen (no scrolling): the three rows share the height by weight.
+    Column(modifier.fillMaxSize()) {
         // HAL Inspector is hidden: long-press the header to open it (only needed to read car specs).
         Box(
             Modifier.pointerInput(Unit) {
@@ -107,13 +108,13 @@ fun DashboardScreen(
         ) {
             DaScreenHeader("Home", subtitle = DashboardText.headerDate(nowMs))
         }
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-            VolumeCard(volume, onAction, Modifier.weight(0.62f).fillMaxHeight())
-            DriveBatteryCard(live, Modifier.weight(1.75f).fillMaxHeight())
+        Row(Modifier.weight(1.65f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, Modifier.weight(1f).fillMaxHeight())
+            DriveBatteryCard(live, Modifier.weight(1.75f).fillMaxHeight())
+            VolumeCard(volume, onAction, Modifier.weight(0.62f).fillMaxHeight())
         }
         Row(
-            Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max),
+            Modifier.padding(top = DaBlockGap).weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             val s = uiState.summary
@@ -171,8 +172,7 @@ fun DashboardScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap))
-        Spacer(Modifier.height(24.dp))
+        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
     }
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
     if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)

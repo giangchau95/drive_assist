@@ -45,7 +45,8 @@ class TelemetryService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startAsForeground()
-        engine.start()
+        // Preview builds: the Application starts the engine once the demo history is written.
+        if (!com.geely.drivemem.core.common.DemoMode.seeding) engine.start()
         if (!running) {
             running = true
             val t = HandlerThread(Beat.TELE).apply { start() }

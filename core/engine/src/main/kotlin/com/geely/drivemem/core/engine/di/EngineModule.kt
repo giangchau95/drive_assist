@@ -13,6 +13,8 @@ import com.geely.drivemem.core.engine.sensors.BatteryPowerSource
 import com.geely.drivemem.core.engine.sensors.GpsReader
 import com.geely.drivemem.core.engine.sensors.NoBatteryPowerSource
 import com.geely.drivemem.core.prefs.PrefsFiles
+import com.geely.drivemem.core.common.DemoMode
+import com.geely.drivemem.core.engine.demo.DemoCarPropertySource
 import com.geely.drivemem.core.vehicle.VehicleStateRepository
 import dagger.Binds
 import dagger.Module
@@ -34,8 +36,13 @@ object EngineModule {
 
     @Provides
     @Singleton
-    fun providesCarPropertySource(@ApplicationContext context: Context): CarPropertySource =
-        AndroidCarPropertySource(context)
+    fun providesCarPropertySource(@ApplicationContext context: Context, demo: DemoCarPropertySource): CarPropertySource =
+        if (DemoMode.enabled) demo.also { it.startTicking() } else AndroidCarPropertySource(context)
+
+    /** The simulated car of preview builds (unused, and never ticking, in release builds). */
+    @Provides
+    @Singleton
+    fun providesDemoCar(): DemoCarPropertySource = DemoCarPropertySource()
 
     @Provides
     fun providesBatteryPowerSource(): BatteryPowerSource = NoBatteryPowerSource
