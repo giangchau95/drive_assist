@@ -47,9 +47,8 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
     // display density) gets the same layout scaled to fit, so no card is squeezed or clipped.
     // A narrow window (split screen) switches to the vertical layout: it is laid out for a
     // 1000 dp wide window (760 dp for the small side of 7:3), scaled by width, and scrolls.
-    // The EX2's dock (climate / apps bar) floats over the bottom ~110 px of every app window
-    // without reporting an inset, so that band is kept free. The scale still comes from the
-    // whole window, so the UI keeps its size and only gets a little shorter (car test 2026-12-11).
+    // Note: the EX2's dock sits below the app window (it does not overlap it), so no band is
+    // reserved for it (car test 2026-12-11).
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val aspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 2f
         val compact = aspect < com.geely.drivemem.core.designsystem.layout.COMPACT_ASPECT
@@ -61,7 +60,7 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
         val base = androidx.compose.ui.platform.LocalDensity.current
         // Font scale fixed at 1: the cards are laid out to a fixed design, and the head unit's
         // larger system font cut off their last lines (car test 2026-12-11).
-        Box(Modifier.fillMaxSize().padding(bottom = CAR_DOCK_DP.dp)) {
+        Box(Modifier.fillMaxSize()) {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, 1f),
                 com.geely.drivemem.core.designsystem.layout.LocalCompact provides compact,
@@ -102,7 +101,6 @@ private fun LocalizedApp(language: com.geely.drivemem.core.model.AppLanguage, co
 private const val DESIGN_WIDTH_DP = 1800f
 private const val DESIGN_HEIGHT_DP = 1080f
 private const val COMPACT_WIDTH_DP = 1000f
-private const val CAR_DOCK_DP = 110
 private const val NARROW_WIDTH_DP = 760f
 
 @Composable
