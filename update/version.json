@@ -1,8 +1,8 @@
 {
-  "versionCode": 29949599,
-  "versionName": "1.8.0-29949599",
+  "versionCode": 29949894,
+  "versionName": "1.8.1-29949894",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8: rebuilt in Kotlin and Jetpack Compose. Same data, same tabs, new look. New Home screen with live battery, gear, speed and today's numbers. Weather per day, with a time zone choice. Read-only HAL Inspector. This is the first time the new build runs on a real car: if something looks wrong, tell us."
+  "changelog": "Drive Assist 1.8.1: GeelyOS-style look. Home redesigned: Weather (tap for hourly and 7-day forecast), Drive & Battery in one card with a battery bar coloured by level and coloured gears, a Volume card that sets the media volume, and an Apps card to pin and open your apps. The layout now scales to the screen. HAL Inspector: long-press the Home title."
 }
