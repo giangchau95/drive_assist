@@ -20,6 +20,8 @@ data class DashboardUiState(
     val pinnedApps: List<LauncherApp> = emptyList(),
     /** Apps to pick from, loaded when the picker opens; null while closed. */
     val appPicker: List<LauncherApp>? = null,
+    /** The picker opened as the "All apps" drawer: a tap opens the app instead of pinning it. */
+    val appPickerLaunches: Boolean = false,
 )
 
 sealed interface DashboardAction {
@@ -34,6 +36,7 @@ sealed interface DashboardAction {
     data class StepVolume(val delta: Int) : DashboardAction
     data class LaunchApp(val packageName: String) : DashboardAction
     data object OpenAppPicker : DashboardAction
+    data object OpenAllApps : DashboardAction
     data object CloseAppPicker : DashboardAction
     data class TogglePin(val packageName: String) : DashboardAction
     data class SetTimeZone(val mode: WeatherTimeZoneMode, val manualId: String? = null) : DashboardAction

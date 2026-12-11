@@ -215,6 +215,13 @@ internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Un
     DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
         DaCardTitle(tr("Apps", "Ứng dụng")) {
             Text(
+                tr("All apps", "Tất cả"),
+                style = DaTheme.typography.label,
+                color = c.cool,
+                modifier = Modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button) { onAction(DashboardAction.OpenAllApps) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+            Text(
                 if (apps.isEmpty()) "" else tr("Edit", "Sửa"),
                 style = DaTheme.typography.label,
                 color = c.cool,
@@ -280,17 +287,22 @@ private fun AppIcon(app: LauncherApp, size: Int = 56) {
 /** Pick apps to pin: tap to add or remove, in the order tapped. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (DashboardAction) -> Unit) {
+internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (DashboardAction) -> Unit, launches: Boolean = false) {
     val c = DaTheme.colors
     val close = { onAction(DashboardAction.CloseAppPicker) }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         DaCard(Modifier.width(1300.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("Pin apps to Home", "Ghim ứng dụng ra Trang chủ"), style = DaTheme.typography.title, color = c.text)
-                    Text(tr("Tap an app to add or remove it. ${pinned.size} pinned, up to ${MAX_TILES - 1} show on Home.", "Chạm vào ứng dụng để thêm hoặc bỏ. Đã ghim ${pinned.size}, Trang chủ hiện tối đa ${MAX_TILES - 1}."), style = DaTheme.typography.caption, color = c.textDim)
+                    if (launches) {
+                        Text(tr("All apps", "Tất cả ứng dụng"), style = DaTheme.typography.title, color = c.text)
+                        Text(tr("${apps.size} apps. Tap one to open it.", "${apps.size} ứng dụng. Chạm để mở."), style = DaTheme.typography.caption, color = c.textDim)
+                    } else {
+                        Text(tr("Pin apps to Home", "Ghim ứng dụng ra Trang chủ"), style = DaTheme.typography.title, color = c.text)
+                        Text(tr("Tap an app to add or remove it. ${pinned.size} pinned, up to ${MAX_TILES - 1} show on Home.", "Chạm vào ứng dụng để thêm hoặc bỏ. Đã ghim ${pinned.size}, Trang chủ hiện tối đa ${MAX_TILES - 1}."), style = DaTheme.typography.caption, color = c.textDim)
+                    }
                 }
-                DaButton(tr("Done", "Xong"), close, style = DaButtonStyle.Primary)
+                DaButton(if (launches) tr("Close", "Đóng") else tr("Done", "Xong"), close, style = DaButtonStyle.Primary)
             }
             Spacer(Modifier.height(16.dp))
             if (apps.isEmpty()) {
@@ -302,14 +314,21 @@ internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 apps.forEach { app ->
-                    val on = app.packageName in pinned
+                    val on = !launches && app.packageName in pinned
                     Column(
                         Modifier
                             .width(140.dp)
                             .clip(DaTheme.shapes.control)
                             .background(if (on) c.accentSoft else c.tile)
                             .border(if (on) 1.5.dp else DaTheme.shapes.strokeWidth, if (on) c.accent else c.stroke, DaTheme.shapes.control)
-                            .clickable(role = Role.Checkbox) { onAction(DashboardAction.TogglePin(app.packageName)) }
+                            .clickable(role = if (launches) Role.Button else Role.Checkbox) {
+                                if (launches) {
+                                    onAction(DashboardAction.CloseAppPicker)
+                                    onAction(DashboardAction.LaunchApp(app.packageName))
+                                } else {
+                                    onAction(DashboardAction.TogglePin(app.packageName))
+                                }
+                            }
                             .padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

@@ -47,7 +47,7 @@ fun UpdateRoute(
     viewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    UpdateScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier)
+    UpdateScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier, launcherCard = { LauncherModeRoute() })
 }
 
 @Composable
@@ -56,6 +56,7 @@ fun UpdateScreen(
     onAction: (UpdateAction) -> Unit,
     modifier: Modifier = Modifier,
     display: DisplayInfo? = rememberDisplayInfo(),
+    launcherCard: @Composable () -> Unit = {},
 ) {
     val spacing = DaTheme.spacing
     Column(modifier.fillMaxSize()) {
@@ -92,6 +93,7 @@ fun UpdateScreen(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
             DeviceCard(uiState.installed, display)
+            launcherCard()
             DaCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     stringResource(R.string.update_uninstall_message),

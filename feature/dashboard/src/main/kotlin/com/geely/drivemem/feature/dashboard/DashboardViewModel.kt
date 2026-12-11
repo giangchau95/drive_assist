@@ -73,10 +73,8 @@ class DashboardViewModel @Inject constructor(
             is DashboardAction.SetVolume -> setVolume(action.level)
             is DashboardAction.StepVolume -> setVolume(volume.value.level + action.delta)
             is DashboardAction.LaunchApp -> shortcuts.launch(action.packageName)
-            DashboardAction.OpenAppPicker -> viewModelScope.launch {
-                val apps = runCatching { shortcuts.launchable() }.getOrDefault(emptyList())
-                _uiState.update { it.copy(appPicker = apps) }
-            }
+            DashboardAction.OpenAppPicker -> openPicker(launches = false)
+            DashboardAction.OpenAllApps -> openPicker(launches = true)
             DashboardAction.CloseAppPicker -> _uiState.update { it.copy(appPicker = null) }
             is DashboardAction.TogglePin -> {
                 val now = shortcuts.pinned.value.map { it.packageName }
@@ -93,6 +91,13 @@ class DashboardViewModel @Inject constructor(
             is DashboardAction.SetTimeZone -> viewModelScope.launch {
                 runCatching { weather.setTimeZone(action.mode, action.manualId) }
             }
+        }
+    }
+
+    private fun openPicker(launches: Boolean) {
+        viewModelScope.launch {
+            val apps = runCatching { shortcuts.launchable() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(appPicker = apps, appPickerLaunches = launches) }
         }
     }
 
