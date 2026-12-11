@@ -9,6 +9,8 @@ import com.geely.drivemem.core.model.weather.CurrentWeather
 import com.geely.drivemem.core.model.weather.DayWeather
 import com.geely.drivemem.core.model.weather.WeatherCondition
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
+import com.geely.drivemem.core.model.weather.WeatherTimeZone
+import com.geely.drivemem.core.model.weather.WeatherTimeZoneMode
 import com.geely.drivemem.core.network.WeatherNetworkDataSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +33,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.util.TimeZone
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,6 +47,38 @@ interface WeatherRepository {
 
     /** Fetches when the last fetch is older than [WeatherPolicy.REFRESH_MS]; failures keep the cache. */
     suspend fun refreshIfStale(): WeatherSnapshot
+
+    /** Changes the zone weather days are counted in and fetches again when it changed. */
+    suspend fun setTimeZone(mode: WeatherTimeZoneMode, manualId: String? = null): WeatherSnapshot
+}
+
+/** The head unit's current zone (an interface so tests can move the car across zones). */
+fun interface DeviceTimeZone {
+    fun id(): String
+}
+
+internal class SystemDeviceTimeZone @Inject constructor() : DeviceTimeZone {
+    override fun id(): String = TimeZone.getDefault().id
+}
+
+/** Zones to pick from in Manual mode: the region the car is sold in first, then UTC. */
+object WeatherTimeZones {
+    val choices = listOf(
+        "Asia/Ho_Chi_Minh", "Asia/Bangkok", "Asia/Jakarta", "Asia/Kuala_Lumpur", "Asia/Singapore",
+        "Asia/Manila", "Asia/Shanghai", "Asia/Hong_Kong", "Asia/Tokyo", "Asia/Seoul",
+        "Asia/Kolkata", "Asia/Dubai", "Europe/Moscow", "Europe/London", "UTC",
+    )
+
+    /** "UTC+7" style offset of [id] at [atMs]. */
+    fun offsetLabel(id: String, atMs: Long): String {
+        val minutes = TimeZone.getTimeZone(id).getOffset(atMs) / 60_000
+        val sign = if (minutes < 0) "-" else "+"
+        val abs = kotlin.math.abs(minutes)
+        return if (abs % 60 == 0) "UTC$sign${abs / 60}" else "UTC$sign${abs / 60}:%02d".format(abs % 60)
+    }
+
+    fun sameOffset(a: String, b: String, atMs: Long): Boolean =
+        TimeZone.getTimeZone(a).getOffset(atMs) == TimeZone.getTimeZone(b).getOffset(atMs)
 }
 
 object WeatherPolicy {
@@ -79,6 +114,7 @@ internal class DefaultWeatherRepository @Inject constructor(
     private val network: WeatherNetworkDataSource,
     private val gps: GpsReader,
     private val store: WeatherStore,
+    private val deviceZone: DeviceTimeZone,
     private val clock: Clock,
     @Dispatcher(DaDispatchers.IO) private val io: CoroutineDispatcher,
 ) : WeatherRepository {
@@ -91,24 +127,55 @@ internal class DefaultWeatherRepository @Inject constructor(
 
     override suspend fun refreshIfStale(): WeatherSnapshot = mutex.withLock {
         withContext(io) {
-            if (!loaded) {
-                cache = store.read()?.let { runCatching { Cache.decode(it) }.getOrNull() } ?: Cache.EMPTY
-                loaded = true
-                publish()
-            }
+            ensureLoaded()
             val now = clock.nowMs()
-            if (now - cache.fetchedAtMs >= WeatherPolicy.REFRESH_MS) {
+            // A different zone (head unit changed, or the setting) means every stored day is off: refetch.
+            val zoneChanged = cache.daysZone != null && cache.daysZone != requestedZone() && cache.mode != WeatherTimeZoneMode.Location
+            if (zoneChanged || now - cache.fetchedAtMs >= WeatherPolicy.REFRESH_MS) {
                 runCatching { fetch(now) }
+            }
+            publish()
+            _snapshot.value
+        }
+    }
+
+    override suspend fun setTimeZone(mode: WeatherTimeZoneMode, manualId: String?): WeatherSnapshot = mutex.withLock {
+        withContext(io) {
+            ensureLoaded()
+            val manual = if (mode == WeatherTimeZoneMode.Manual) manualId ?: cache.manualZone ?: deviceZone.id() else cache.manualZone
+            if (mode != cache.mode || manual != cache.manualZone) {
+                cache = cache.copy(mode = mode, manualZone = manual)
+                store.write(cache.encode())
+                runCatching { fetch(clock.nowMs()) }
+                publish()
             }
             _snapshot.value
         }
     }
 
+    private fun ensureLoaded() {
+        if (loaded) return
+        cache = store.read()?.let { runCatching { Cache.decode(it) }.getOrNull() } ?: Cache.EMPTY
+        loaded = true
+        publish()
+    }
+
+    /** What to send as open-meteo's timezone parameter. */
+    private fun requestedZone(): String = when (cache.mode) {
+        WeatherTimeZoneMode.HeadUnit -> deviceZone.id()
+        WeatherTimeZoneMode.Location -> "auto"
+        WeatherTimeZoneMode.Manual -> cache.manualZone ?: deviceZone.id()
+    }
+
     private suspend fun fetch(now: Long) {
         val (position, source) = position(now)
-        val pastDays = if (cache.days.isEmpty()) WeatherPolicy.FIRST_PAST_DAYS else WeatherPolicy.PAST_DAYS
-        val forecast = network.forecast(position.first, position.second, pastDays)
-        val days = (cache.days + forecast.days.associateBy { it.date })
+        val zone = requestedZone()
+        val sameZone = cache.daysZone != null && (cache.daysZone == zone || (zone == "auto" && cache.daysZone == cache.locationZone))
+        val keep = if (sameZone) cache.days else emptyMap()
+        val pastDays = if (keep.isEmpty()) WeatherPolicy.FIRST_PAST_DAYS else WeatherPolicy.PAST_DAYS
+        val forecast = network.forecast(position.first, position.second, pastDays, zone)
+        val resolved = forecast.timeZone ?: if (zone == "auto") null else zone
+        val days = (keep + forecast.days.associateBy { it.date })
             .toSortedMap()
             .let { m -> m.entries.toList().takeLast(WeatherPolicy.KEEP_DAYS).associate { it.key to it.value } }
         cache = cache.copy(
@@ -116,9 +183,22 @@ internal class DefaultWeatherRepository @Inject constructor(
             current = forecast.current ?: cache.current,
             days = days,
             source = source,
+            daysZone = resolved ?: zone,
+            locationZone = if (zone == "auto" && resolved != null) resolved else cache.locationZone,
+            locationZoneAtMs = if (zone == "auto" && resolved != null) now else cache.locationZoneAtMs,
         )
+        if (cache.locationZone == null || now - cache.locationZoneAtMs >= WeatherPolicy.IP_LOCATION_MAX_AGE_MS) {
+            // Only to tell whether the head unit's zone matches where the car is.
+            runCatching { network.ipLocation() }.getOrNull()?.let { geo ->
+                cache = cache.copy(
+                    ipLocation = geo.lat to geo.lon,
+                    ipAtMs = now,
+                    locationZone = geo.timeZone ?: cache.locationZone,
+                    locationZoneAtMs = now,
+                )
+            }
+        }
         store.write(cache.encode())
-        publish()
     }
 
     private suspend fun position(now: Long): Pair<Pair<Double, Double>, String> {
@@ -126,12 +206,30 @@ internal class DefaultWeatherRepository @Inject constructor(
         val ip = cache.ipLocation
         if (ip != null && now - cache.ipAtMs < WeatherPolicy.IP_LOCATION_MAX_AGE_MS) return ip to "ip"
         val fresh = network.ipLocation()
-        cache = cache.copy(ipLocation = fresh, ipAtMs = now)
-        return fresh to "ip"
+        cache = cache.copy(
+            ipLocation = fresh.lat to fresh.lon,
+            ipAtMs = now,
+            locationZone = fresh.timeZone ?: cache.locationZone,
+            locationZoneAtMs = if (fresh.timeZone != null) now else cache.locationZoneAtMs,
+        )
+        return (fresh.lat to fresh.lon) to "ip"
     }
 
     private fun publish() {
-        _snapshot.value = WeatherSnapshot(cache.current, cache.days, cache.source)
+        val now = clock.nowMs()
+        val device = deviceZone.id()
+        val effective = cache.daysZone ?: requestedZone().let { if (it == "auto") cache.locationZone ?: device else it }
+        val location = cache.locationZone
+        val tz = WeatherTimeZone(
+            mode = cache.mode,
+            manualId = cache.manualZone,
+            headUnitId = device,
+            locationId = location,
+            effectiveId = effective,
+            headUnitMismatch = location != null && !WeatherTimeZones.sameOffset(location, device, now),
+            daysDifferFromStats = !WeatherTimeZones.sameOffset(effective, device, now),
+        )
+        _snapshot.value = WeatherSnapshot(cache.current, cache.days, cache.source, tz)
     }
 
     internal data class Cache(
@@ -141,6 +239,12 @@ internal class DefaultWeatherRepository @Inject constructor(
         val source: String?,
         val ipLocation: Pair<Double, Double>?,
         val ipAtMs: Long,
+        val mode: WeatherTimeZoneMode = WeatherTimeZoneMode.HeadUnit,
+        val manualZone: String? = null,
+        /** Zone the stored [days] are in. */
+        val daysZone: String? = null,
+        val locationZone: String? = null,
+        val locationZoneAtMs: Long = 0,
     ) {
         fun encode(): String = buildJsonObject {
             put("v", 1)
@@ -148,6 +252,11 @@ internal class DefaultWeatherRepository @Inject constructor(
             put("source", source)
             put("ipAtMs", ipAtMs)
             ipLocation?.let { put("ipLat", it.first); put("ipLon", it.second) }
+            put("tzMode", mode.name)
+            put("tzManual", manualZone)
+            put("daysZone", daysZone)
+            put("locationZone", locationZone)
+            put("locationZoneAtMs", locationZoneAtMs)
             current?.let { c ->
                 put(
                     "current",
@@ -207,6 +316,12 @@ internal class DefaultWeatherRepository @Inject constructor(
                     source = o.string("source"),
                     ipLocation = if (lat != null && lon != null) lat to lon else null,
                     ipAtMs = o.long("ipAtMs") ?: 0,
+                    mode = o.string("tzMode")?.let { n -> WeatherTimeZoneMode.entries.firstOrNull { it.name == n } } ?: WeatherTimeZoneMode.HeadUnit,
+                    manualZone = o.string("tzManual"),
+                    // Caches from before this field were fetched with timezone=auto.
+                    daysZone = o.string("daysZone") ?: if (days.isNotEmpty()) "auto" else null,
+                    locationZone = o.string("locationZone"),
+                    locationZoneAtMs = o.long("locationZoneAtMs") ?: 0,
                 )
             }
 

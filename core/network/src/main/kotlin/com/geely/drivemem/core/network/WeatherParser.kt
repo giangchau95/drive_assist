@@ -14,7 +14,11 @@ import kotlinx.serialization.json.jsonObject
 /** Parses open-meteo /v1/forecast and geojs /v1/ip/geo.json responses. */
 object WeatherParser {
 
-    data class Forecast(val current: CurrentWeather?, val days: List<DayWeather>)
+    /** [timeZone]: the zone the dates are in, as open-meteo echoes it (resolved when "auto" was asked). */
+    data class Forecast(val current: CurrentWeather?, val days: List<DayWeather>, val timeZone: String? = null)
+
+    /** City-level position from the IP, with the IANA time zone there when geojs knows it. */
+    data class IpGeo(val lat: Double, val lon: Double, val timeZone: String?)
 
     fun forecast(text: String, nowMs: Long): Forecast {
         val root = Json.parseToJsonElement(text).jsonObject
@@ -40,15 +44,16 @@ object WeatherParser {
                 windMaxKmh = daily.at("wind_speed_10m_max", i),
             )
         }
-        return Forecast(current, days)
+        return Forecast(current, days, (root["timezone"] as? JsonPrimitive)?.contentOrNull)
     }
 
     /** geojs sends latitude/longitude as strings. */
-    fun ipLocation(text: String): Pair<Double, Double> {
+    fun ipLocation(text: String): IpGeo {
         val root = Json.parseToJsonElement(text).jsonObject
         val lat = root.number("latitude") ?: throw IllegalArgumentException("no latitude")
         val lon = root.number("longitude") ?: throw IllegalArgumentException("no longitude")
-        return lat to lon
+        val tz = (root["timezone"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        return IpGeo(lat, lon, tz)
     }
 
     private fun JsonObject.number(key: String): Double? {

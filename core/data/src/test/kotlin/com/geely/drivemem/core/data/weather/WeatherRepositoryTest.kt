@@ -5,6 +5,7 @@ import com.geely.drivemem.core.engine.sensors.GpsReader
 import com.geely.drivemem.core.model.weather.CurrentWeather
 import com.geely.drivemem.core.model.weather.DayWeather
 import com.geely.drivemem.core.model.weather.WeatherCondition
+import com.geely.drivemem.core.model.weather.WeatherTimeZoneMode
 import com.geely.drivemem.core.network.WeatherNetworkDataSource
 import com.geely.drivemem.core.network.WeatherParser
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -16,19 +17,23 @@ import org.junit.Test
 class WeatherRepositoryTest {
     private class FakeNetwork : WeatherNetworkDataSource {
         val forecasts = mutableListOf<Triple<Double, Double, Int>>()
+        val zones = mutableListOf<String>()
+        var ipZone: String? = "Asia/Ho_Chi_Minh"
         var ipCalls = 0
         var fail = false
         var days = listOf(day("2026-12-10", WeatherCondition.Rain), day("2026-12-11", WeatherCondition.Clear))
 
-        override suspend fun ipLocation(): Pair<Double, Double> {
+        override suspend fun ipLocation(): WeatherParser.IpGeo {
             ipCalls++
-            return 21.03 to 105.85
+            return WeatherParser.IpGeo(21.03, 105.85, ipZone)
         }
 
-        override suspend fun forecast(lat: Double, lon: Double, pastDays: Int): WeatherParser.Forecast {
+        override suspend fun forecast(lat: Double, lon: Double, pastDays: Int, timeZone: String): WeatherParser.Forecast {
             if (fail) throw java.io.IOException("offline")
             forecasts += Triple(lat, lon, pastDays)
-            return WeatherParser.Forecast(CurrentWeather(WeatherCondition.Clear, 30.0, 5.0, true, 0), days)
+            zones += timeZone
+            val resolved = if (timeZone == "auto") "Asia/Ho_Chi_Minh" else timeZone
+            return WeatherParser.Forecast(CurrentWeather(WeatherCondition.Clear, 30.0, 5.0, true, 0), days, resolved)
         }
     }
 
@@ -40,7 +45,7 @@ class WeatherRepositoryTest {
         }
     }
 
-    private var now = 1_000_000_000L
+    private var now = 1_796_000_000_000L
     private val network = FakeNetwork()
     private val store = MemoryStore()
     private var fix: Pair<Double, Double>? = null
@@ -49,8 +54,10 @@ class WeatherRepositoryTest {
         override fun latLon() = fix
     }
 
+    private var deviceZone = "Asia/Ho_Chi_Minh"
+
     private fun repo(dispatcher: kotlinx.coroutines.CoroutineDispatcher) =
-        DefaultWeatherRepository(network, gps, store, Clock { now }, dispatcher)
+        DefaultWeatherRepository(network, gps, store, DeviceTimeZone { deviceZone }, Clock { now }, dispatcher)
 
     @Test
     fun `first fetch takes 92 days from the IP position, later ones a week, at most hourly`() = runTest {
@@ -93,6 +100,56 @@ class WeatherRepositoryTest {
         val s = repo.refreshIfStale()
         assertEquals(listOf("2026-12-10", "2026-12-11", "2026-12-12"), s.days.keys.sorted())
         assertEquals(WeatherCondition.Thunderstorm, s.days["2026-12-11"]!!.condition)
+    }
+
+    @Test
+    fun `days follow the head unit zone by default and refetch when it changes`() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        val s = repo.refreshIfStale()
+        assertEquals(listOf("Asia/Ho_Chi_Minh"), network.zones)
+        val tz = s.timeZone!!
+        assertEquals(WeatherTimeZoneMode.HeadUnit, tz.mode)
+        assertEquals("Asia/Ho_Chi_Minh", tz.effectiveId)
+        assertEquals(false, tz.headUnitMismatch)
+        assertEquals(false, tz.daysDifferFromStats)
+
+        // Head unit set to UTC by mistake: weather follows it (days still match the statistics) and flags it.
+        deviceZone = "UTC"
+        now += 60_000
+        val s2 = repo.refreshIfStale()
+        assertEquals("UTC", network.zones.last())
+        assertEquals(92, network.forecasts.last().third)
+        assertEquals(true, s2.timeZone!!.headUnitMismatch)
+        assertEquals(false, s2.timeZone!!.daysDifferFromStats)
+    }
+
+    @Test
+    fun `manual and location zones`() = runTest {
+        deviceZone = "UTC"
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        repo.refreshIfStale()
+        val manual = repo.setTimeZone(WeatherTimeZoneMode.Manual, "Asia/Bangkok")
+        assertEquals("Asia/Bangkok", network.zones.last())
+        assertEquals("Asia/Bangkok", manual.timeZone!!.effectiveId)
+        assertEquals(true, manual.timeZone!!.daysDifferFromStats)
+
+        val location = repo.setTimeZone(WeatherTimeZoneMode.Location)
+        assertEquals("auto", network.zones.last())
+        assertEquals("Asia/Ho_Chi_Minh", location.timeZone!!.effectiveId)
+
+        // The choice survives a restart.
+        now += 60_000
+        val restarted = repo(StandardTestDispatcher(testScheduler)).refreshIfStale()
+        assertEquals(WeatherTimeZoneMode.Location, restarted.timeZone!!.mode)
+        assertEquals("Asia/Bangkok", restarted.timeZone!!.manualId)
+    }
+
+    @Test
+    fun `offset labels`() {
+        val t = 1_796_000_000_000L // 2026
+        assertEquals("UTC+7", WeatherTimeZones.offsetLabel("Asia/Ho_Chi_Minh", t))
+        assertEquals("UTC+5:30", WeatherTimeZones.offsetLabel("Asia/Kolkata", t))
+        assertEquals(true, WeatherTimeZones.sameOffset("Asia/Bangkok", "Asia/Ho_Chi_Minh", t))
     }
 
     private companion object {

@@ -3,6 +3,7 @@ package com.geely.drivemem.feature.dashboard
 import com.geely.drivemem.core.model.dashboard.DashboardSummary
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
+import com.geely.drivemem.core.model.weather.WeatherTimeZoneMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -11,11 +12,18 @@ data class DashboardUiState(
     val summary: DashboardSummary? = null,
     val weather: WeatherSnapshot = WeatherSnapshot(null, emptyMap(), null),
     val today: String = "",
+    val timeZoneDialog: Boolean = false,
 )
 
 sealed interface DashboardAction {
     data object Resume : DashboardAction
     data object OpenInspector : DashboardAction
+    data object OpenTimeZone : DashboardAction
+    data object CloseTimeZone : DashboardAction
+    data class SetTimeZone(val mode: WeatherTimeZoneMode, val manualId: String? = null) : DashboardAction
+
+    /** Opens Android's Date & time settings (handled by the route). */
+    data object OpenSystemDateSettings : DashboardAction
 }
 
 internal object DashboardText {

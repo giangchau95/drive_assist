@@ -63,10 +63,39 @@ data class CurrentWeather(
     val fetchedAtMs: Long,
 )
 
+/** Which time zone the weather days are counted in. */
+enum class WeatherTimeZoneMode(val label: String) {
+    /** The head unit's own zone: weather days line up with the statistics days (default). */
+    HeadUnit("Head unit"),
+
+    /** The zone at the car's position, as open-meteo resolves it. */
+    Location("Car location"),
+
+    /** A zone the person picked. */
+    Manual("Manual"),
+}
+
+data class WeatherTimeZone(
+    val mode: WeatherTimeZoneMode,
+    /** The zone picked in Manual mode. */
+    val manualId: String?,
+    /** The head unit's zone right now. */
+    val headUnitId: String,
+    /** The zone at the car's position when known (geojs or open-meteo). */
+    val locationId: String?,
+    /** The zone the weather days are actually in. */
+    val effectiveId: String,
+    /** The head unit and the car's position are in zones with different offsets right now. */
+    val headUnitMismatch: Boolean,
+    /** Weather days are in another zone than the statistics (which follow the head unit). */
+    val daysDifferFromStats: Boolean,
+)
+
 /** Everything the weather repository knows: current conditions and past/next days by date. */
 data class WeatherSnapshot(
     val current: CurrentWeather?,
     val days: Map<String, DayWeather>,
     /** Where the location came from: "gps", "ip" or null when unknown. */
     val source: String?,
+    val timeZone: WeatherTimeZone? = null,
 )
