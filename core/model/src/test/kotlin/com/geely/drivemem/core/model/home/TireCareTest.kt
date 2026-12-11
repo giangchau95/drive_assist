@@ -28,10 +28,10 @@ class TireCareTest {
 
     @Test
     fun `layout moves within its row and parses stored keys`() {
-        val l = HomeLayout().move(HomeCard.Power, -2)
-        assertEquals(listOf(HomeCard.Power, HomeCard.Today, HomeCard.Month, HomeCard.Status, HomeCard.FullCharge), l.stats)
+        val l = HomeLayout().move(HomeCard.LastTrip, -2)
+        assertEquals(listOf(HomeCard.LastTrip, HomeCard.Today, HomeCard.Month, HomeCard.FullCharge), l.stats)
         assertEquals(HomeLayout.DEFAULT_TOP, l.top)
-        assertEquals(l.stats, HomeLayout().move(HomeCard.Power, -9).stats)
+        assertEquals(l.stats, HomeLayout().move(HomeCard.LastTrip, -9).stats)
         assertEquals(
             listOf(HomeCard.Volume, HomeCard.Weather, HomeCard.DriveBattery),
             HomeLayout.parseRow("volume,bogus,weather,today", HomeLayout.DEFAULT_TOP),

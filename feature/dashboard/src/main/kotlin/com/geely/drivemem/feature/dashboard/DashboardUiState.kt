@@ -64,6 +64,19 @@ internal object DashboardText {
         return String.format(Locale.US, "%dh %02dm", m / 60, m % 60)
     }
     fun vnd(v: Double): String = String.format(Locale.US, "%,.0f đ", v)
+    /** "14:05 · 35m", with the date in front when not today; "14:05 · driving" while in progress. */
+    fun tripWhen(startMs: Long, endMs: Long, lang: AppLanguage, nowMs: Long = System.currentTimeMillis()): String {
+        val start = Date(startMs)
+        val sameDay = SimpleDateFormat("yyyyMMdd", Locale.US).let { it.format(start) == it.format(Date(nowMs)) }
+        val time = SimpleDateFormat("HH:mm", Locale.US).format(start)
+        val head = if (sameDay) time else SimpleDateFormat("d/M", Locale.US).format(start) + " " + time
+        val tail = if (endMs <= 0) (if (lang == AppLanguage.Vietnamese) "đang đi" else "driving") else {
+            val m = Math.round((endMs - startMs) / 60_000.0)
+            if (m >= 60) String.format(Locale.US, "%dh %02dm", m / 60, m % 60) else "${m}m"
+        }
+        return "$head · $tail"
+    }
+
     fun temp(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.0f°", v)
     fun dateTime(ms: Long, lang: AppLanguage = AppLanguage.English): String =
         if (lang == AppLanguage.Vietnamese) SimpleDateFormat("HH:mm, d/M", Locale.US).format(Date(ms))
