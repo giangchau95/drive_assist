@@ -1,6 +1,7 @@
 package com.geely.drivemem.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -21,7 +22,7 @@ import com.geely.drivemem.core.designsystem.theme.DaTheme
 
 enum class DaButtonStyle { Primary, Secondary, Danger }
 
-/** Pill button sized for touch in the car (min 62 dp tall), with ripple feedback. */
+/** Rounded-tile button sized for touch in the car (min 62 dp tall), with ripple feedback. */
 @Composable
 fun DaButton(
     text: String,
@@ -42,6 +43,10 @@ fun DaButton(
             .defaultMinSize(minHeight = DaTheme.spacing.touchTarget, minWidth = 120.dp)
             .clip(shape)
             .background(bg)
+            .then(
+                if (style == DaButtonStyle.Primary) Modifier
+                else Modifier.border(DaTheme.shapes.strokeWidth, colors.stroke, shape),
+            )
             .clickable(
                 enabled = enabled,
                 role = Role.Button,

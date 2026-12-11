@@ -86,7 +86,7 @@ fun SideRail(
     }
 }
 
-/** Selected: accent-tinted pill + accent icon; others plain and dim (styleDock in smali). */
+/** Selected: tinted tile with an accent outline (GeelyOS style); others plain and dim. */
 @Composable
 private fun RailButton(
     selected: Boolean,
@@ -95,14 +95,16 @@ private fun RailButton(
     content: @Composable (tint: Color) -> Unit,
 ) {
     val colors = DaTheme.colors
-    val shape = DaTheme.shapes.card
-    val bg by animateColorAsState(if (selected) colors.accent.copy(alpha = 0.2f) else Color.Transparent, label = "rail-bg")
-    val tint by animateColorAsState(if (selected) colors.accent else colors.textDim, label = "rail-tint")
+    val shape = DaTheme.shapes.control
+    val bg by animateColorAsState(if (selected) colors.accentSoft else Color.Transparent, label = "rail-bg")
+    val line by animateColorAsState(if (selected) colors.accent else Color.Transparent, label = "rail-line")
+    val tint by animateColorAsState(if (selected) colors.text else colors.textDim, label = "rail-tint")
     Box(
         modifier = Modifier
             .size(DaTheme.spacing.touchTarget)
             .clip(shape)
             .background(bg)
+            .border(1.5.dp, line, shape)
             .selectable(
                 selected = selected,
                 role = Role.Tab,
