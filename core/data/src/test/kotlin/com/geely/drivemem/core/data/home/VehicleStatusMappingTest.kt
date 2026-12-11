@@ -27,6 +27,19 @@ class VehicleStatusMappingTest {
     }
 
     @Test
+    fun `stub VHAL values are ignored`() {
+        val car = object : com.geely.drivemem.core.engine.car.CarPropertySource by DemoCarPropertySource() {
+            override fun readString(prop: Int, area: Int): String? = if (prop == PropIds.INFO_VIN) PropIds.STUB_VIN else null
+        }
+        val s = VehicleStatusMapping.read(car, 1L, doorsToo = true)
+        assertFalse(s.hasBodyData)
+        assertTrue(s.windows.isEmpty())
+        assertNull(s.parkingBrake)
+        assertNull(s.headlights)
+        assertNull(s.powerKw) // demo car is not plugged in
+    }
+
+    @Test
     fun `car without body data reports nothing`() {
         val car = DemoCarPropertySource()
         car.clearBody()

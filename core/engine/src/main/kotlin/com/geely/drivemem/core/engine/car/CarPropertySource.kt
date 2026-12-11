@@ -9,6 +9,7 @@ interface CarPropertySource {
     fun readInt(prop: Int, area: Int): Int?
     fun readFloat(prop: Int, area: Int): Float?
     fun readBoolean(prop: Int, area: Int): Boolean?
+    fun readString(prop: Int, area: Int): String? = null
 
     /**
      * Every property the car service lists, with its current value per area (HAL Inspector).

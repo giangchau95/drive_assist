@@ -63,6 +63,10 @@ object VehicleStatusMapping {
     @Volatile var readDoors: Boolean = false
 
     fun read(car: CarPropertySource, nowMs: Long, doorsToo: Boolean = readDoors): VehicleStatus {
+        // On the AOSP stub VHAL the standard ids are fixed samples, not the car: show none of them.
+        if (car.readString(PropIds.INFO_VIN, 0) == PropIds.STUB_VIN) {
+            return VehicleStatus(powerKw = chargerKw(car), readAtMs = nowMs)
+        }
         val doors = if (!doorsToo) emptyMap() else DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_POS, area)?.let { d to (it > 0) } }.toMap()
         val windows = WINDOWS.mapNotNull { (w, area) -> car.readInt(PropIds.WINDOW_POS, area)?.let { w to it.coerceIn(0, 100) } }.toMap()
         val lockAreas = listOf(PropIds.AREA_DOOR_ROW1_LEFT, PropIds.AREA_DOOR_ROW1_RIGHT, PropIds.AREA_DOOR_ROW2_LEFT, PropIds.AREA_DOOR_ROW2_RIGHT)
@@ -84,6 +88,11 @@ object VehicleStatusMapping {
      */
     fun powerKw(car: CarPropertySource): Double? {
         car.readFloat(PropIds.EV_INSTANT_CHARGE_RATE, 0)?.takeIf { !it.isNaN() }?.let { return -it / 1_000_000.0 }
+        return chargerKw(car)
+    }
+
+    /** While plugged in: the charger's current × voltage (ECARX vendor ids), negative = into the battery. */
+    fun chargerKw(car: CarPropertySource): Double? {
         val plugged = (car.readInt(PropIds.PLUG_CONNECTED, 0) ?: 0) != 0
         if (plugged) {
             val a = car.readFloat(PropIds.CHARGE_WORK_CURRENT, 0)

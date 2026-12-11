@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class InspectorFilter(val label: String) { All("All"), Readable("Readable"), Known("Known"), Vendor("Vendor") }
+enum class InspectorFilter(val label: String) { All("All"), Readable("Readable"), Known("Known"), Vendor("Vendor"), Changed("Changed") }
 
 data class InspectorUiState(
     val loading: Boolean = false,
@@ -22,6 +22,12 @@ data class InspectorUiState(
     val query: String = "",
     val filter: InspectorFilter = InspectorFilter.Readable,
     val notice: String? = null,
+    /**
+     * Values at the moment "Mark" was tapped, by "id/area". To find which property follows a
+     * door, a lock or the 12 V battery: Mark, change the thing in the car, Read again, then the
+     * Changed filter lists only what moved.
+     */
+    val baseline: Map<String, String?>? = null,
 ) {
     val visible: List<VhalProperty>
         get() = report?.properties.orEmpty().filter { p ->
@@ -30,6 +36,7 @@ data class InspectorUiState(
                 InspectorFilter.Readable -> p.value != null
                 InspectorFilter.Known -> p.name != null
                 InspectorFilter.Vendor -> p.group == "Vendor"
+                InspectorFilter.Changed -> baseline != null && baseline["${p.id}/${p.areaId}"] != p.value
             }
         }.filter { p ->
             val q = query.trim()
@@ -57,6 +64,8 @@ sealed interface InspectorAction {
     data class Query(val text: String) : InspectorAction
     data class Filter(val filter: InspectorFilter) : InspectorAction
     data object Export : InspectorAction
+    /** Remembers every current value, so the Changed filter shows what differs after it. */
+    data object Mark : InspectorAction
     data object NoticeShown : InspectorAction
 }
 
@@ -79,6 +88,16 @@ class InspectorViewModel @Inject constructor(
             is InspectorAction.Query -> _uiState.update { it.copy(query = action.text) }
             is InspectorAction.Filter -> _uiState.update { it.copy(filter = action.filter) }
             InspectorAction.Export -> export()
+            InspectorAction.Mark -> _uiState.update { s ->
+                val r = s.report ?: return@update s
+                s.copy(
+                    baseline = r.properties.associate { "${it.id}/${it.areaId}" to it.value },
+                    notice = com.geely.drivemem.core.model.tx(
+                        "Marked ${r.properties.size} values. Change something in the car, then tap Read again and pick Changed.",
+                        "Đã ghi mốc ${r.properties.size} giá trị. Thay đổi trên xe, bấm Đọc lại rồi chọn Changed.",
+                    ),
+                )
+            }
             InspectorAction.NoticeShown -> _uiState.update { it.copy(notice = null) }
         }
     }
