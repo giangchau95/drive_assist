@@ -55,9 +55,11 @@ internal class BatteryBroadcastVoltageRepository @Inject constructor(
     private fun demo(): Flow<Double?> = flow {
         var t = 0.0
         while (true) {
-            emit(Math.round((13.85 + 0.12 * sin(t)) * 10) / 10.0)
+            val set = DemoMode.supplyVolts
+            // Set from adb: 0 or less hides the chip, as an unknown voltage does on the car.
+            emit(if (set != null) set.takeIf { it > 0 } else Math.round((13.85 + 0.12 * sin(t)) * 10) / 10.0)
             t += 0.35
-            delay(3_000)
+            delay(1_000)
         }
     }.distinctUntilChanged()
 

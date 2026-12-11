@@ -96,6 +96,26 @@ class DemoCarPropertySource : CarPropertySource {
         }
     }
 
+    /** Charger power in kW: up to 11 kW is AC (220 V), above that DC (400 V); 0 unplugs. Shifts to P. */
+    fun setChargePower(kw: Float) {
+        if (kw <= 0f) return setCharging(ChargeMode.Off)
+        setGear(PropIds.GEAR_PARK)
+        val volts = if (kw > 11f) 400f else 220f
+        set(PropIds.PLUG_CONNECTED, 1)
+        set(PropIds.CHARGE_WORK_VOLTAGE, volts)
+        set(PropIds.CHARGE_WORK_CURRENT, kw * 1000f / volts)
+    }
+
+    fun setOdometer(km: Float) = set(PropIds.ODOMETER, km.coerceAtLeast(0f))
+
+    fun setRange(km: Float) = set(PropIds.RANGE, km.coerceAtLeast(0f))
+
+    /** Outside temperature, stored the way the car reports it: raw = °C × 2 + 80. */
+    fun setOutsideTempC(c: Float) = set(PropIds.AC_AMBIENT_TEMP, Math.round(c * 2 + 80))
+
+    /** Any property id, for testing what the app does with a value (HAL Inspector lists it too). */
+    fun setProperty(prop: Int, value: Any) = set(prop, value)
+
     val chargeMode: ChargeMode
         get() = when {
             !plugged -> ChargeMode.Off
