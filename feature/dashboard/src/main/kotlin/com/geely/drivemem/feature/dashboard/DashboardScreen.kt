@@ -85,8 +85,20 @@ fun DashboardRoute(
             }
         },
         modifier = modifier,
-        nowMs = System.currentTimeMillis(),
+        nowMs = minuteClock(),
     )
+}
+
+/** Wall time that changes once a minute, so live updates don't recompose date texts for nothing. */
+@Composable
+private fun minuteClock(): Long {
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - value % 60_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    return now
 }
 
 @Composable

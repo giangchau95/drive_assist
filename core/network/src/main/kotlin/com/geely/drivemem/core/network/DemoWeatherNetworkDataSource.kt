@@ -18,10 +18,10 @@ import kotlin.math.abs
 class DemoWeatherNetworkDataSource @Inject constructor() : WeatherNetworkDataSource {
 
     override suspend fun ipLocation(): WeatherParser.IpGeo =
-        WeatherParser.IpGeo(10.82, 106.63, "Asia/Ho_Chi_Minh", "Ho Chi Minh City, Ho Chi Minh")
+        WeatherParser.IpGeo(10.82, 106.63, TimeZone.getDefault().id, "Ho Chi Minh City, Ho Chi Minh")
 
     override suspend fun forecast(lat: Double, lon: Double, pastDays: Int, timeZone: String): WeatherParser.Forecast {
-        val zone = TimeZone.getTimeZone(if (timeZone == "auto") "Asia/Ho_Chi_Minh" else timeZone)
+        val zone = TimeZone.getTimeZone(if (timeZone == "auto") TimeZone.getDefault().id else timeZone)
         val now = System.currentTimeMillis()
         val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { setTimeZone(zone) }
         val hourFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).apply { setTimeZone(zone) }

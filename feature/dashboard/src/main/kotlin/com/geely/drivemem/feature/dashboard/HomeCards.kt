@@ -183,9 +183,26 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
         )
         Spacer(Modifier.weight(1f).height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DaButton("−", { onAction(DashboardAction.StepVolume(-1)) }, Modifier.weight(1f), enabled = volume.available)
-            DaButton("+", { onAction(DashboardAction.StepVolume(1)) }, Modifier.weight(1f), enabled = volume.available)
+            StepButton("−", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(-1)) }
+            StepButton("+", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(1)) }
         }
+    }
+}
+
+/** Square −/+ key: same tile and border at rest and pressed (only the ripple shows the press). */
+@Composable
+private fun StepButton(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = DaTheme.colors
+    Box(
+        modifier
+            .height(DaTheme.spacing.touchTarget)
+            .clip(DaTheme.shapes.control)
+            .background(c.tile)
+            .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = DaTheme.typography.title, color = if (enabled) c.text else c.textDim)
     }
 }
 
@@ -242,18 +259,14 @@ private fun AppTile(label: String, onClick: () -> Unit, modifier: Modifier, icon
 @Composable
 private fun AppIcon(app: LauncherApp, size: Int = 56) {
     val context = LocalContext.current
-    val bitmap: ImageBitmap? = remember(app.packageName) {
-        runCatching {
-            val d = context.packageManager.getApplicationIcon(app.packageName)
-            val px = (size * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-            val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-            d.setBounds(0, 0, px, px)
-            d.draw(AndroidCanvas(bmp))
-            bmp.asImageBitmap()
-        }.getOrNull()
+    // Decoded off the main thread: a picker full of icons must not stall the UI.
+    val bitmap: ImageBitmap? by androidx.compose.runtime.produceState<ImageBitmap?>(IconCache[app.packageName], app.packageName) {
+        if (value != null) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadIcon(context, app.packageName, size) }
     }
-    if (bitmap != null) {
-        Image(bitmap, contentDescription = null, modifier = Modifier.size(size.dp))
+    val icon = bitmap
+    if (icon != null) {
+        Image(icon, contentDescription = null, modifier = Modifier.size(size.dp))
     } else {
         val c = DaTheme.colors
         Box(Modifier.size(size.dp).clip(RoundedCornerShape(14.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
@@ -313,3 +326,21 @@ internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (
         }
     }
 }
+
+private object IconCache {
+    private val map = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    operator fun get(pkg: String): ImageBitmap? = map[pkg]
+    operator fun set(pkg: String, bmp: ImageBitmap) {
+        map[pkg] = bmp
+    }
+}
+
+private fun loadIcon(context: android.content.Context, pkg: String, size: Int): ImageBitmap? = runCatching {
+    val d = context.packageManager.getApplicationIcon(pkg)
+    // Fixed pixel size: icons are small and the cache is shared by the card and the picker.
+    val px = (size * 2).coerceAtLeast(1)
+    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    d.setBounds(0, 0, px, px)
+    d.draw(AndroidCanvas(bmp))
+    bmp.asImageBitmap().also { IconCache[pkg] = it }
+}.getOrNull()

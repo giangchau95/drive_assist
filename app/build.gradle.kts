@@ -35,14 +35,7 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("drivemem")
-            // -Ppreview: installs next to the live app (own package, own data) for safe testing on the car.
-            // Preview builds simulate the car, history and weather (they are tested on an emulator).
-            buildConfigField("boolean", "DEMO", (findProperty("preview") != null).toString())
-            if (findProperty("preview") != null) {
-                applicationIdSuffix = ".preview"
-                versionNameSuffix = "-preview"
-                manifestPlaceholders["appLabel"] = "Drive Assist Preview"
-            }
+            buildConfigField("boolean", "DEMO", "false")
         }
         release {
             buildConfigField("boolean", "DEMO", "false")
@@ -50,6 +43,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // assemblePreview: optimised like release (smooth on an emulator), installs next to the
+        // live app (own package and data), and simulates the car, history and weather (DEMO).
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "Drive Assist Preview"
+            buildConfigField("boolean", "DEMO", "true")
         }
     }
 
