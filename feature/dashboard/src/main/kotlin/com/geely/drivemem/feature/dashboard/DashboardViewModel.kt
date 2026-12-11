@@ -45,7 +45,12 @@ class DashboardViewModel @Inject constructor(
                 load()
                 refreshWeather()
             }
-            DashboardAction.OpenInspector -> Unit // handled by the shell
+            DashboardAction.OpenInspector, DashboardAction.OpenSystemDateSettings -> Unit // handled by the route
+            DashboardAction.OpenTimeZone -> _uiState.update { it.copy(timeZoneDialog = true) }
+            DashboardAction.CloseTimeZone -> _uiState.update { it.copy(timeZoneDialog = false) }
+            is DashboardAction.SetTimeZone -> viewModelScope.launch {
+                runCatching { weather.setTimeZone(action.mode, action.manualId) }
+            }
         }
     }
 

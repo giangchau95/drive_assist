@@ -49,6 +49,7 @@ import com.geely.drivemem.core.model.stats.DaySession
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
 import java.util.Locale
 
+
 @Composable
 fun DashboardRoute(
     onOpenInspector: () -> Unit,
@@ -61,10 +62,22 @@ fun DashboardRoute(
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
     }
+    val context = androidx.compose.ui.platform.LocalContext.current
     DashboardScreen(
         uiState = uiState,
         live = live,
-        onAction = { if (it == DashboardAction.OpenInspector) onOpenInspector() else viewModel.onAction(it) },
+        onAction = {
+            when (it) {
+                DashboardAction.OpenInspector -> onOpenInspector()
+                DashboardAction.OpenSystemDateSettings -> runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+                else -> viewModel.onAction(it)
+            }
+        },
         modifier = modifier,
         nowMs = System.currentTimeMillis(),
     )
@@ -85,7 +98,7 @@ fun DashboardScreen(
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             BatteryCard(live, Modifier.weight(1.25f).fillMaxHeight())
             DriveCard(live, Modifier.weight(1f).fillMaxHeight())
-            WeatherCard(uiState.weather, live, uiState.today, Modifier.weight(1f).fillMaxHeight())
+            WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, Modifier.weight(1f).fillMaxHeight())
         }
         Row(
             Modifier.padding(top = DaBlockGap).height(IntrinsicSize.Max),
@@ -149,6 +162,7 @@ fun DashboardScreen(
         RecentDaysCard(uiState, Modifier.padding(top = DaBlockGap))
         Spacer(Modifier.height(24.dp))
     }
+    if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
 }
 
 @Composable
@@ -268,7 +282,14 @@ private fun DriveCard(live: LiveCar, modifier: Modifier) {
 }
 
 @Composable
-private fun WeatherCard(weather: WeatherSnapshot, live: LiveCar, today: String, modifier: Modifier) {
+private fun WeatherCard(
+    weather: WeatherSnapshot,
+    live: LiveCar,
+    today: String,
+    nowMs: Long,
+    onAction: (DashboardAction) -> Unit,
+    modifier: Modifier,
+) {
     val c = DaTheme.colors
     val current = weather.current
     val day = weather.days[today]
@@ -288,6 +309,7 @@ private fun WeatherCard(weather: WeatherSnapshot, live: LiveCar, today: String, 
             Fact("Today", day?.tempRange ?: "—", Modifier.weight(1f))
             Fact("Rain", day?.precipitationMm?.let { String.format(Locale.US, "%.0f mm", it) } ?: "—", Modifier.weight(0.8f))
         }
+        TimeZoneLine(weather.timeZone, nowMs, onAction)
     }
 }
 

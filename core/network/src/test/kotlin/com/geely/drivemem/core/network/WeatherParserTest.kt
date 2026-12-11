@@ -11,7 +11,7 @@ class WeatherParserTest {
     fun `parses current and daily blocks`() {
         val f = WeatherParser.forecast(
             """
-            {"latitude":10.78,"longitude":106.7,
+            {"latitude":10.78,"longitude":106.7,"timezone":"Asia/Bangkok","utc_offset_seconds":25200,
              "current":{"time":"2026-12-11T14:00","temperature_2m":31.4,"weather_code":80,"wind_speed_10m":9.2,"is_day":1},
              "daily":{"time":["2026-12-10","2026-12-11"],
                       "weather_code":[3,95],
@@ -26,6 +26,7 @@ class WeatherParserTest {
         assertEquals(WeatherCondition.Rain, c.condition)
         assertEquals(31.4, c.tempC!!, 1e-9)
         assertEquals(5L, c.fetchedAtMs)
+        assertEquals("Asia/Bangkok", f.timeZone)
         assertEquals(listOf("2026-12-10", "2026-12-11"), f.days.map { it.date })
         assertEquals(WeatherCondition.Thunderstorm, f.days[1].condition)
         assertNull(f.days[1].tempMinC)
@@ -42,12 +43,14 @@ class WeatherParserTest {
 
     @Test
     fun `geojs sends strings`() {
-        assertEquals(10.8231 to 106.6297, WeatherParser.ipLocation("""{"latitude":"10.8231","longitude":"106.6297","city":"x"}"""))
+        val geo = WeatherParser.ipLocation("""{"latitude":"10.8231","longitude":"106.6297","city":"x","timezone":"Asia/Ho_Chi_Minh"}""")
+        assertEquals(WeatherParser.IpGeo(10.8231, 106.6297, "Asia/Ho_Chi_Minh"), geo)
     }
 
     @Test
     fun `position is rounded to about a kilometre`() {
-        val url = WeatherEndpoints.forecastUrl(10.823456, 106.629789, 200)
+        val url = WeatherEndpoints.forecastUrl(10.823456, 106.629789, 200, "Asia/Ho_Chi_Minh")
+        assertEquals(true, url.contains("timezone=Asia%2FHo_Chi_Minh"))
         assertEquals(true, url.contains("latitude=10.82&longitude=106.63"))
         assertEquals(true, url.contains("past_days=92"))
     }

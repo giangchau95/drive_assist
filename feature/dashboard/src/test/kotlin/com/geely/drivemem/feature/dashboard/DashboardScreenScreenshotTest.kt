@@ -59,6 +59,26 @@ class DashboardScreenScreenshotTest {
             d to DayWeather(d, c, 32.0, 25.0, 6.4, 14.0)
         },
         source = "gps",
+        timeZone = com.geely.drivemem.core.model.weather.WeatherTimeZone(
+            mode = com.geely.drivemem.core.model.weather.WeatherTimeZoneMode.HeadUnit,
+            manualId = null,
+            headUnitId = "Asia/Ho_Chi_Minh",
+            locationId = "Asia/Ho_Chi_Minh",
+            effectiveId = "Asia/Ho_Chi_Minh",
+            headUnitMismatch = false,
+            daysDifferFromStats = false,
+        ),
+    )
+
+    private val wrongZone = weather.copy(
+        timeZone = weather.timeZone!!.copy(
+            mode = com.geely.drivemem.core.model.weather.WeatherTimeZoneMode.Manual,
+            manualId = "Asia/Bangkok",
+            headUnitId = "UTC",
+            effectiveId = "Asia/Bangkok",
+            headUnitMismatch = true,
+            daysDifferFromStats = true,
+        ),
     )
 
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
@@ -73,6 +93,14 @@ class DashboardScreenScreenshotTest {
 
     @Test
     fun light() = shot("dashboard_light", Appearance.Light, live.copy(gear = "D", speedKmh = 54.0, plugged = false), DashboardUiState(summary, weather, "2026-12-11"))
+
+    @Test
+    fun timeZoneDialog() = shot(
+        "dashboard_timezone_dark",
+        Appearance.Dark,
+        live,
+        DashboardUiState(summary, wrongZone, "2026-12-11", timeZoneDialog = true),
+    )
 
     @Test
     fun empty() = shot("dashboard_empty_dark", Appearance.Dark, LiveCar(), DashboardUiState())

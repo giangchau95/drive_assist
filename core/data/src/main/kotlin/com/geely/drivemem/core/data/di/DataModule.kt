@@ -6,6 +6,8 @@ import com.geely.drivemem.core.data.dashboard.DefaultDashboardRepository
 import com.geely.drivemem.core.data.vhal.DefaultVhalInspectorRepository
 import com.geely.drivemem.core.data.vhal.VhalInspectorRepository
 import com.geely.drivemem.core.data.weather.DefaultWeatherRepository
+import com.geely.drivemem.core.data.weather.DeviceTimeZone
+import com.geely.drivemem.core.data.weather.SystemDeviceTimeZone
 import com.geely.drivemem.core.data.weather.FileWeatherStore
 import com.geely.drivemem.core.data.weather.WeatherRepository
 import com.geely.drivemem.core.data.weather.WeatherStore
@@ -40,6 +42,7 @@ internal interface DataModule {
     @Binds fun bindsStoreClient(impl: BroadcastStoreClient): StoreClient
     @Binds fun bindsWeatherRepository(impl: DefaultWeatherRepository): WeatherRepository
     @Binds fun bindsWeatherStore(impl: FileWeatherStore): WeatherStore
+    @Binds fun bindsDeviceTimeZone(impl: SystemDeviceTimeZone): DeviceTimeZone
     @Binds fun bindsDashboardRepository(impl: DefaultDashboardRepository): DashboardRepository
     @Binds fun bindsVhalInspectorRepository(impl: DefaultVhalInspectorRepository): VhalInspectorRepository
     @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository

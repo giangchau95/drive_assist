@@ -15,20 +15,22 @@ import javax.inject.Inject
  * geojs for a city-level position from the IP. Only the rounded position is sent.
  */
 interface WeatherNetworkDataSource {
-    suspend fun ipLocation(): Pair<Double, Double>
-    suspend fun forecast(lat: Double, lon: Double, pastDays: Int): WeatherParser.Forecast
+    suspend fun ipLocation(): WeatherParser.IpGeo
+
+    /** [timeZone]: an IANA id, or "auto" for the zone at the position. Dates in the answer are in that zone. */
+    suspend fun forecast(lat: Double, lon: Double, pastDays: Int, timeZone: String): WeatherParser.Forecast
 }
 
 internal class HttpWeatherNetworkDataSource @Inject constructor(
     @Dispatcher(DaDispatchers.IO) private val io: CoroutineDispatcher,
 ) : WeatherNetworkDataSource {
 
-    override suspend fun ipLocation(): Pair<Double, Double> = withContext(io) {
+    override suspend fun ipLocation(): WeatherParser.IpGeo = withContext(io) {
         WeatherParser.ipLocation(get(WeatherEndpoints.IP_GEO))
     }
 
-    override suspend fun forecast(lat: Double, lon: Double, pastDays: Int): WeatherParser.Forecast = withContext(io) {
-        WeatherParser.forecast(get(WeatherEndpoints.forecastUrl(lat, lon, pastDays)), System.currentTimeMillis())
+    override suspend fun forecast(lat: Double, lon: Double, pastDays: Int, timeZone: String): WeatherParser.Forecast = withContext(io) {
+        WeatherParser.forecast(get(WeatherEndpoints.forecastUrl(lat, lon, pastDays, timeZone)), System.currentTimeMillis())
     }
 
     private fun get(url: String): String {
@@ -50,12 +52,12 @@ object WeatherEndpoints {
     const val IP_GEO = "https://get.geojs.io/v1/ip/geo.json"
 
     /** Position rounded to 0.01° (about 1 km): enough for weather, less precise than the fix. */
-    fun forecastUrl(lat: Double, lon: Double, pastDays: Int): String = String.format(
+    fun forecastUrl(lat: Double, lon: Double, pastDays: Int, timeZone: String = "auto"): String = String.format(
         Locale.US,
         "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
             "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max" +
-            "&timezone=auto&past_days=%d&forecast_days=2",
-        lat, lon, pastDays.coerceIn(0, 92),
+            "&timezone=%s&past_days=%d&forecast_days=2",
+        lat, lon, java.net.URLEncoder.encode(timeZone, "UTF-8"), pastDays.coerceIn(0, 92),
     )
 }

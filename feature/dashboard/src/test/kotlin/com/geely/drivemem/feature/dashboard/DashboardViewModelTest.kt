@@ -46,6 +46,19 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `time zone dialog and choice`() = runTest(main.testDispatcher) {
+        val vm = DashboardViewModel(repo, weather)
+        runCurrent()
+        vm.onAction(DashboardAction.OpenTimeZone)
+        assertEquals(true, vm.uiState.value.timeZoneDialog)
+        vm.onAction(DashboardAction.SetTimeZone(com.geely.drivemem.core.model.weather.WeatherTimeZoneMode.Manual, "Asia/Bangkok"))
+        runCurrent()
+        assertEquals(listOf(com.geely.drivemem.core.model.weather.WeatherTimeZoneMode.Manual to "Asia/Bangkok"), weather.zoneRequests)
+        vm.onAction(DashboardAction.CloseTimeZone)
+        assertEquals(false, vm.uiState.value.timeZoneDialog)
+    }
+
+    @Test
     fun `gear names`() {
         assertEquals("Park", DashboardText.gearName("P"))
         assertEquals("No car data", DashboardText.gearName(null))
