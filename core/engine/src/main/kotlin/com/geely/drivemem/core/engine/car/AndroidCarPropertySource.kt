@@ -68,6 +68,16 @@ class AndroidCarPropertySource(private val context: Context) : CarPropertySource
     override fun readFloat(prop: Int, area: Int): Float? = read { getFloatProperty(prop, area) }
     override fun readBoolean(prop: Int, area: Int): Boolean? = read { getBooleanProperty(prop, area) }
 
+    /** getProperty(String.class, prop, area).getValue() by reflection (getter only). */
+    override fun readString(prop: Int, area: Int): String? = try {
+        val m = cpm
+        val v = m?.javaClass?.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            ?.invoke(m, String::class.java, prop, area)
+        v?.javaClass?.getMethod("getValue")?.invoke(v) as? String
+    } catch (_: Throwable) {
+        null
+    }
+
     private inline fun <T> read(block: CarPropertyManager.() -> T): T? = try {
         cpm?.block()
     } catch (_: Throwable) {

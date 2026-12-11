@@ -48,8 +48,9 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
     // A narrow window (split screen) switches to the vertical layout: it is laid out for a
     // 1000 dp wide window (760 dp for the small side of 7:3), scaled by width, and scrolls.
     // The EX2's dock (climate / apps bar) floats over the bottom ~110 px of every app window
-    // without reporting an inset, so that band is kept free (car test 2026-12-11).
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = CAR_DOCK_DP.dp)) {
+    // without reporting an inset, so that band is kept free. The scale still comes from the
+    // whole window, so the UI keeps its size and only gets a little shorter (car test 2026-12-11).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val aspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 2f
         val compact = aspect < com.geely.drivemem.core.designsystem.layout.COMPACT_ASPECT
         val scale = if (compact) {
@@ -58,11 +59,15 @@ fun DriveAssistApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
             minOf(maxWidth.value / DESIGN_WIDTH_DP, maxHeight.value / DESIGN_HEIGHT_DP).coerceIn(0.4f, 1.15f)
         }
         val base = androidx.compose.ui.platform.LocalDensity.current
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, base.fontScale),
-            com.geely.drivemem.core.designsystem.layout.LocalCompact provides compact,
-        ) {
-            LocalizedApp(state.language) { ScaledApp(state, onAction) }
+        // Font scale fixed at 1: the cards are laid out to a fixed design, and the head unit's
+        // larger system font cut off their last lines (car test 2026-12-11).
+        Box(Modifier.fillMaxSize().padding(bottom = CAR_DOCK_DP.dp)) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * scale, 1f),
+                com.geely.drivemem.core.designsystem.layout.LocalCompact provides compact,
+            ) {
+                LocalizedApp(state.language) { ScaledApp(state, onAction) }
+            }
         }
     }
 }

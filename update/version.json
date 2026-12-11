@@ -1,8 +1,8 @@
 {
-  "versionCode": 29950070,
-  "versionName": "1.8.5-29950070",
+  "versionCode": 29950082,
+  "versionName": "1.8.6-29950082",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.5: fixes from the first car test of 1.8.4. The Apps card is no longer hidden behind the car's bottom bar. The Vehicle status card no longer shows doors as open: the car's door and lock values are not readable yet, so those lines are hidden for now. The volume slider follows your finger without jumping back, and switching tabs is quicker."
+  "changelog": "Drive Assist 1.8.6: the app is back to full size, and the text at the bottom of the Home cards is no longer cut off. The Vehicle status and Power cards ignore the placeholder values the head unit reports for standard properties. HAL Inspector has a new Mark button and a Changed filter: tap Mark, change something in the car (open a door, lock it), tap Read again and pick Changed to see which properties moved."
 }

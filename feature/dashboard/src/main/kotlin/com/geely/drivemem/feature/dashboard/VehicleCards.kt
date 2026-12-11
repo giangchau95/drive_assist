@@ -129,9 +129,9 @@ internal fun PowerCard(status: VehicleStatus, history: List<Float>, live: LiveCa
         PowerState.Idle -> c.text
         PowerState.Unknown -> c.textDim
     }
-    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
         DaCardTitle(tr("Power", "Công suất"))
-        BigValue(VehicleText.kw(kw), "kW", color, size = 44)
+        BigValue(VehicleText.kw(kw), "kW", color, size = 40)
         Text(VehicleText.stateLabel(state, lang), style = DaTheme.typography.caption, color = c.textDim, maxLines = 1)
         // Bar around zero: regen grows to the left (green), use to the right (orange).
         val scale = if (state == PowerState.Charging) 80f else 60f
@@ -183,7 +183,7 @@ private fun DrawScope.sparkline(values: List<Float>, axis: Color) {
 internal fun VehicleStatusCard(status: VehicleStatus, modifier: Modifier) {
     val c = DaTheme.colors
     val lang = LocalAppLanguage.current
-    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
         DaCardTitle(tr("Vehicle status", "Trạng thái xe")) {
             status.locked?.let { locked ->
                 Text(

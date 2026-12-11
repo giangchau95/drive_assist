@@ -207,6 +207,11 @@ class DashboardScreenScreenshotTest {
     @Test
     fun noBodyData() = shot("dashboard_no_body_light", Appearance.Light, live, DashboardUiState(summary, weather, "2026-12-11"), status = com.geely.drivemem.core.model.home.VehicleStatus())
 
+    /** Home as the EX2 shows it: 1920x1080 at 160 dpi, minus status bar and dock, after scaling. */
+    @Test
+    @Config(qualifiers = "w1880dp-h937dp-land-mdpi")
+    fun carScreen() = shot("dashboard_car_vi_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11"), com.geely.drivemem.core.model.AppLanguage.Vietnamese)
+
     @Test
     @Config(qualifiers = "w1000dp-h1080dp-mdpi")
     fun splitScreen() = shot("dashboard_split_vi_dark", Appearance.Dark, live, DashboardUiState(summary, weather, "2026-12-11"), com.geely.drivemem.core.model.AppLanguage.Vietnamese, compact = true)

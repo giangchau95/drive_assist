@@ -33,6 +33,14 @@ object PropIds {
 
     /** DOOR_POS: int per door area, 0 = closed. */
     const val DOOR_POS = 373295872
+    const val INFO_VIN = 286261505
+
+    /**
+     * INFO_VIN of AOSP's reference (stub) VHAL. The EX2 reports it: its standard AOSP ids then
+     * hold the stub's fixed sample values (EV level 150000, charge rate 0, tyres 0...), and the
+     * real data lives in ECARX vendor ids. Seen in the HAL Inspector, 2026-12-11.
+     */
+    const val STUB_VIN = "Toy Vehicle"
 
     /** DOOR_LOCK: boolean per door area, true = locked. */
     const val DOOR_LOCK = 371198722
