@@ -322,6 +322,14 @@ internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp),
                         )
+                        if (app.projection) {
+                            Text(
+                                tr("Phone link", "Kết nối ĐT"),
+                                style = DaTheme.typography.caption.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                                color = c.cool,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
