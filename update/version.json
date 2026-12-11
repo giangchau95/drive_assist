@@ -1,8 +1,8 @@
 {
-  "versionCode": 29948574,
-  "versionName": "1.7.5-29948574",
+  "versionCode": 29949599,
+  "versionName": "1.8.0-29949599",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "UI polish: buttons now show touch feedback, status colors are consistent in light and dark mode, and small bold labels use SemiBold."
+  "changelog": "Drive Assist 1.8: rebuilt in Kotlin and Jetpack Compose. Same data, same tabs, new look. New Home screen with live battery, gear, speed and today's numbers. Weather per day, with a time zone choice. Read-only HAL Inspector. This is the first time the new build runs on a real car: if something looks wrong, tell us."
 }

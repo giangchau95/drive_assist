@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Drive Assist</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_inspector">HAL Inspector</string>
+    <string name="tab_daily">Daily statistics</string>
+    <string name="tab_charging">Charging history</string>
+    <string name="tab_trends">Trends</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_update">Software update</string>
+    <string name="appearance_toggle">Appearance</string>
+    <string name="appearance_auto">Appearance: follow system</string>
+    <string name="appearance_light">Appearance: light</string>
+    <string name="appearance_dark">Appearance: dark</string>
+    <string name="coming_soon">This tab is being rebuilt in Compose and arrives in a later milestone.</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Software update</string>
+    <string name="update_installed">Installed: %1$s  (build %2$d)</string>
+    <string name="update_helper_installed">ModeHelper: build %1$d</string>
+    <string name="update_helper_missing">ModeHelper: not installed</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">New version available: %1$s</string>
+    <string name="update_latest">You are on the latest version.</string>
+    <string name="update_check_failed">Could not check: %1$s</string>
+    <string name="update_installing">Downloading and installing… Drive Assist will restart by itself.</string>
+    <string name="update_install_timeout">Still not updated. The install may have failed — try again.</string>
+    <string name="update_uninstalling">Uninstalling… the app will close.</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_action_check">Check for updates</string>
+    <string name="update_action_install">Update now</string>
+    <string name="update_action_uninstall">Uninstall all</string>
+    <string name="update_action_cancel">Cancel</string>
+    <string name="update_uninstall_title">Uninstall everything?</string>
+    <string name="update_uninstall_message">This removes Drive Assist and ModeHelper from the car and deletes all recorded statistics. This cannot be undone.</string>
+    <string name="update_device_title">This head unit</string>
+    <string name="update_device_display">Display: %1$d × %2$d px · %3$d dpi (×%4$s) · %5$d × %6$d dp</string>
+
+    <string name="helper_title">ModeHelper update available</string>
+    <string name="helper_message">A newer ModeHelper is available. It is the background service that installs Drive Assist updates and apps from the Apps tab.\n\nUpdate it now? This takes a few seconds and nothing else on the car is touched. You can only update while the car is parked and not charging.</string>
+    <string name="helper_later">Later</string>
+    <string name="helper_update">Update ModeHelper</string>
+    <string name="helper_started">Updating ModeHelper… it restarts itself in a few seconds.</string>
+
+    <string name="ota_blocked_not_parked">Blocked: vehicle is not in Park.</string>
+    <string name="ota_blocked_charging">Blocked: the vehicle is charging. Update after the charge finishes.</string>
+    <string name="ota_blocked_unknown">Blocked: Park and charging state are not known yet.</string>
+    <string name="ota_invalid_url">Invalid update URL.</string>
+    <string name="ota_no_helper_update">No ModeHelper update available.</string>
+    <string name="ota_helper_missing">ModeHelper is not installed. Run the Drive Assist installer once.</string>
+    <string name="ota_helper_missing_uninstall">ModeHelper is not installed. Remove the app from Settings > Apps instead.</string>
+    <string name="ota_helper_outdated_uninstall">ModeHelper is outdated. Run the Drive Assist installer once, or remove the apps in Settings > Apps.</string>
+    <string name="ota_broadcast_failed">Could not reach ModeHelper: %1$s</string>
+</resources>
