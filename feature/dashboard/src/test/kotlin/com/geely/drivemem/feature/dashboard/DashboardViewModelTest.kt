@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -23,7 +24,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `loads the summary and weather, reloads on updates and resume`() = runTest(main.testDispatcher) {
-        val vm = DashboardViewModel(repo, weather)
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository())
         runCurrent()
         assertNotNull(vm.uiState.value.summary)
         assertEquals("2026-12-11", vm.uiState.value.today)
@@ -47,7 +48,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `time zone dialog and choice`() = runTest(main.testDispatcher) {
-        val vm = DashboardViewModel(repo, weather)
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository())
         runCurrent()
         vm.onAction(DashboardAction.OpenTimeZone)
         assertEquals(true, vm.uiState.value.timeZoneDialog)
@@ -62,5 +63,44 @@ class DashboardViewModelTest {
     fun `gear names`() {
         assertEquals("Park", DashboardText.gearName("P"))
         assertEquals("No car data", DashboardText.gearName(null))
+    }
+
+    @Test
+    fun `volume steps and slider write the clamped level`() = runTest(main.testDispatcher) {
+        val volume = com.geely.drivemem.core.testing.TestVolumeRepository()
+        val vm = DashboardViewModel(repo, weather, volume, com.geely.drivemem.core.testing.TestShortcutsRepository())
+        val job = backgroundScope.launch { vm.volume.collect {} }
+        runCurrent()
+        assertEquals(12, vm.volume.value.level)
+        vm.onAction(DashboardAction.StepVolume(1))
+        runCurrent()
+        assertEquals(13, vm.volume.value.level)
+        vm.onAction(DashboardAction.SetVolume(99))
+        runCurrent()
+        assertEquals(listOf(13, 30), volume.writes)
+        job.cancel()
+    }
+
+    @Test
+    fun `pin, unpin and launch apps`() = runTest(main.testDispatcher) {
+        val maps = com.geely.drivemem.core.model.home.LauncherApp("com.maps", "Maps")
+        val music = com.geely.drivemem.core.model.home.LauncherApp("com.music", "Music")
+        val shortcuts = com.geely.drivemem.core.testing.TestShortcutsRepository(listOf(maps, music))
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), shortcuts)
+        runCurrent()
+        vm.onAction(DashboardAction.OpenAppPicker)
+        runCurrent()
+        assertEquals(listOf(maps, music), vm.uiState.value.appPicker)
+        vm.onAction(DashboardAction.TogglePin("com.music"))
+        vm.onAction(DashboardAction.TogglePin("com.maps"))
+        runCurrent()
+        assertEquals(listOf(music, maps), vm.uiState.value.pinnedApps)
+        vm.onAction(DashboardAction.TogglePin("com.music"))
+        runCurrent()
+        assertEquals(listOf(maps), vm.uiState.value.pinnedApps)
+        vm.onAction(DashboardAction.CloseAppPicker)
+        vm.onAction(DashboardAction.LaunchApp("com.maps"))
+        assertEquals(null, vm.uiState.value.appPicker)
+        assertEquals(listOf("com.maps"), shortcuts.launched)
     }
 }

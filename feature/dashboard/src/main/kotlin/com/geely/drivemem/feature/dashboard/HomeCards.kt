@@ -1,0 +1,315 @@
+package com.geely.drivemem.feature.dashboard
+
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.geely.drivemem.core.designsystem.component.DaButton
+import com.geely.drivemem.core.designsystem.component.DaButtonStyle
+import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaCardTitle
+import com.geely.drivemem.core.designsystem.theme.DaTheme
+import com.geely.drivemem.core.model.dashboard.LiveCar
+import com.geely.drivemem.core.model.home.LauncherApp
+import com.geely.drivemem.core.model.home.VolumeState
+import java.util.Locale
+
+/** Battery colour by level, as the person asked: red, orange, yellow, then green from 70%. */
+internal fun batteryColor(soc: Int?): Color = when {
+    soc == null -> Color(0xFF8A93A3)
+    soc < 20 -> Color(0xFFEF4444)
+    soc < 50 -> Color(0xFFF97316)
+    soc < 70 -> Color(0xFFEAB308)
+    else -> Color(0xFF22C55E)
+}
+
+/** Active gear colour: P red, R yellow, N the accent (as before), D green. */
+@Composable
+internal fun gearColor(g: String): Pair<Color, Color> {
+    val c = DaTheme.colors
+    return when (g) {
+        "P" -> Color(0xFFEF4444) to Color.White
+        "R" -> Color(0xFFEAB308) to Color(0xFF1A1A1A)
+        "D" -> Color(0xFF22C55E) to Color.White
+        else -> c.accent to c.onAccent
+    }
+}
+
+/** Drive and battery in one card (GeelyOS-like): gears and speed on top, battery below. */
+@Composable
+internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
+    val c = DaTheme.colors
+    DaCard(modifier, contentPadding = PaddingValues(22.dp)) {
+        CardTitle("Drive & Battery")
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Top) {
+            Column {
+                Row(
+                    Modifier.clip(DaTheme.shapes.control).background(c.tile)
+                        .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf("P", "R", "N", "D").forEach { g ->
+                        val on = live.gear == g
+                        val (activeBg, activeFg) = gearColor(g)
+                        val bg by animateColorAsState(if (on) activeBg else Color.Transparent, label = "gear-$g")
+                        Box(Modifier.size(54.dp).clip(DaTheme.shapes.control).background(bg), contentAlignment = Alignment.Center) {
+                            Text(g, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = if (on) activeFg else c.textDim)
+                        }
+                    }
+                }
+                Text(DashboardText.gearName(live.gear), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 60)
+                Text("Speed", style = DaTheme.typography.caption, color = c.textDim)
+            }
+            Spacer(Modifier.weight(1f))
+            Fact("Odometer", live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—")
+        }
+        Spacer(Modifier.weight(1f).height(16.dp))
+
+        // Battery: range on the left, level pill on the right, level-coloured bar below.
+        val soc = live.socPct
+        val color by animateColorAsState(batteryColor(soc), label = "soc-color")
+        val fraction by animateFloatAsState(((soc ?: 0) / 100f).coerceIn(0f, 1f), label = "soc")
+        Row(verticalAlignment = Alignment.Bottom) {
+            BigValue(live.rangeKm?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "km", size = 44)
+            Text("  range", style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(bottom = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text(soc?.let { "$it%" } ?: "—", style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = color)
+            }
+        }
+        Box(
+            Modifier.padding(top = 10.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)).background(c.tile),
+        ) {
+            Box(
+                Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                    .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color))),
+            )
+        }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactTile("State", DashboardText.chargeState(live), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
+            FactTile("A/C", when (live.acOn) { true -> "On"; false -> "Off"; null -> "—" }, Modifier.weight(0.6f))
+        }
+    }
+}
+
+/** Media volume with a slider and -/+ buttons; changes the head unit's real volume. */
+@Composable
+internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit, modifier: Modifier) {
+    val c = DaTheme.colors
+    // While dragging, show the finger's value; otherwise the system's.
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val max = volume.max.coerceAtLeast(1)
+    val shown = dragging ?: volume.level.toFloat()
+    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
+        CardTitle("Volume")
+        Spacer(Modifier.weight(1f).height(8.dp))
+        Text(
+            if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
+            style = DaTheme.typography.display.copy(fontSize = 52.sp, lineHeight = 58.sp),
+            color = c.text,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            if (volume.available) "Level ${Math.round(shown)} of ${volume.max}" else "Not available",
+            style = DaTheme.typography.caption,
+            color = c.textDim,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+        Slider(
+            value = shown,
+            onValueChange = {
+                dragging = it
+                onAction(DashboardAction.SetVolume(Math.round(it)))
+            },
+            onValueChangeFinished = { dragging = null },
+            valueRange = 0f..max.toFloat(),
+            enabled = volume.available,
+            colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.tile),
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Spacer(Modifier.weight(1f).height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DaButton("−", { onAction(DashboardAction.StepVolume(-1)) }, Modifier.weight(1f), enabled = volume.available)
+            DaButton("+", { onAction(DashboardAction.StepVolume(1)) }, Modifier.weight(1f), enabled = volume.available)
+        }
+    }
+}
+
+/** Pinned apps; tap to open, the last tile adds or removes apps. */
+@Composable
+internal fun AppsCard(apps: List<LauncherApp>, onAction: (DashboardAction) -> Unit, modifier: Modifier) {
+    val c = DaTheme.colors
+    DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
+        DaCardTitle("Apps") {
+            Text(
+                if (apps.isEmpty()) "" else "Edit",
+                style = DaTheme.typography.label,
+                color = c.cool,
+                modifier = Modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button) { onAction(DashboardAction.OpenAppPicker) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            apps.take(MAX_TILES - 1).forEach { app ->
+                AppTile(app.label, { onAction(DashboardAction.LaunchApp(app.packageName)) }, Modifier.weight(1f)) { AppIcon(app) }
+            }
+            AppTile(if (apps.isEmpty()) "Add apps" else "Add", { onAction(DashboardAction.OpenAppPicker) }, Modifier.weight(1f)) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).border(1.5.dp, c.stroke, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Text("+", style = DaTheme.typography.title, color = c.cool)
+                }
+            }
+            repeat((MAX_TILES - 1 - apps.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+private const val MAX_TILES = 10
+
+@Composable
+private fun AppTile(label: String, onClick: () -> Unit, modifier: Modifier, icon: @Composable () -> Unit) {
+    Column(
+        modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        icon()
+        Text(
+            label,
+            style = DaTheme.typography.caption,
+            color = DaTheme.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+        )
+    }
+}
+
+/** The app's own launcher icon; a letter tile when it can't be loaded (tests, removed apps). */
+@Composable
+private fun AppIcon(app: LauncherApp, size: Int = 56) {
+    val context = LocalContext.current
+    val bitmap: ImageBitmap? = remember(app.packageName) {
+        runCatching {
+            val d = context.packageManager.getApplicationIcon(app.packageName)
+            val px = (size * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, px, px)
+            d.draw(AndroidCanvas(bmp))
+            bmp.asImageBitmap()
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(bitmap, contentDescription = null, modifier = Modifier.size(size.dp))
+    } else {
+        val c = DaTheme.colors
+        Box(Modifier.size(size.dp).clip(RoundedCornerShape(14.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
+            Text(app.label.take(1).uppercase(), style = DaTheme.typography.title, color = c.text)
+        }
+    }
+}
+
+/** Pick apps to pin: tap to add or remove, in the order tapped. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (DashboardAction) -> Unit) {
+    val c = DaTheme.colors
+    val close = { onAction(DashboardAction.CloseAppPicker) }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DaCard(Modifier.width(1300.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pin apps to Home", style = DaTheme.typography.title, color = c.text)
+                    Text("Tap an app to add or remove it. ${pinned.size} pinned, up to ${MAX_TILES - 1} show on Home.", style = DaTheme.typography.caption, color = c.textDim)
+                }
+                DaButton("Done", close, style = DaButtonStyle.Primary)
+            }
+            Spacer(Modifier.height(16.dp))
+            if (apps.isEmpty()) {
+                Text("No apps found.", style = DaTheme.typography.body, color = c.textDim)
+            }
+            FlowRow(
+                Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                apps.forEach { app ->
+                    val on = app.packageName in pinned
+                    Column(
+                        Modifier
+                            .width(140.dp)
+                            .clip(DaTheme.shapes.control)
+                            .background(if (on) c.accentSoft else c.tile)
+                            .border(if (on) 1.5.dp else DaTheme.shapes.strokeWidth, if (on) c.accent else c.stroke, DaTheme.shapes.control)
+                            .clickable(role = Role.Checkbox) { onAction(DashboardAction.TogglePin(app.packageName)) }
+                            .padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        AppIcon(app, 48)
+                        Text(
+                            app.label,
+                            style = DaTheme.typography.caption,
+                            color = c.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
