@@ -191,7 +191,7 @@ fun DashboardScreen(
     if (uiState.tireDialog) TireCareDialog(uiState.tireCare, tires, live.odometerKm, nowMs, onAction)
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
     if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
-    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction) }
+    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction, launches = uiState.appPickerLaunches) }
 }
 
 /** One card of the stats row. "Last charge" was replaced by the Tyres & service card. */

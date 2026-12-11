@@ -59,6 +59,8 @@ internal interface DataModule {
     @Binds fun bindsVolumeRepository(impl: SystemVolumeRepository): VolumeRepository
 
     @Binds fun bindsSupplyVoltageRepository(impl: BatteryBroadcastVoltageRepository): SupplyVoltageRepository
+
+    @Binds fun bindsHomeModeRepository(impl: com.geely.drivemem.core.data.home.PackageManagerHomeModeRepository): com.geely.drivemem.core.data.home.HomeModeRepository
     @Binds fun bindsTpmsRepository(impl: VhalTpmsRepository): TpmsRepository
     @Binds fun bindsHomeSettingsRepository(impl: SharedPreferencesHomeSettingsRepository): HomeSettingsRepository
     @Binds fun bindsShortcutsRepository(impl: PackageManagerShortcutsRepository): ShortcutsRepository

@@ -20,6 +20,10 @@ import javax.inject.Inject
  * Preview builds (BuildConfig.DEMO) run on an emulator: a simulated car, a month of seeded
  * history and offline weather. Release builds never take that path.
  */
+private const val KEY_LAST_CRASH = "home_last_crash"
+private const val KEY_HOME_RESET = "home_reset_after_crash"
+private const val HOME_CRASH_WINDOW_MS = 120_000L
+
 @HiltAndroidApp
 class DriveMemApplication : Application() {
     @Inject lateinit var engine: DriveEngine
@@ -27,9 +31,35 @@ class DriveMemApplication : Application() {
     @Inject lateinit var carDb: dagger.Lazy<CarDb>
 
     override fun onCreate() {
+        installHomeCrashGuard()
         DemoMode.enabled = BuildConfig.DEMO
         super.onCreate()
         if (DemoMode.enabled) startDemo() else engine.start()
+    }
+
+    /**
+     * While Drive Assist is the Home screen, a crash would bring it straight back on every Home
+     * press. Two crashes within two minutes hand Home back to the original launcher.
+     */
+    private fun installHomeCrashGuard() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                if (com.geely.drivemem.core.data.home.HomeModeComponents.isAliasEnabled(this)) {
+                    val prefs = getSharedPreferences("home_prefs", Context.MODE_PRIVATE)
+                    val now = System.currentTimeMillis()
+                    val last = prefs.getLong(KEY_LAST_CRASH, 0L)
+                    if (now - last < HOME_CRASH_WINDOW_MS) {
+                        com.geely.drivemem.core.data.home.HomeModeComponents.restoreOriginalHome(this)
+                        prefs.edit().putLong(KEY_LAST_CRASH, 0L).putBoolean(KEY_HOME_RESET, true).commit()
+                        Log.w("DA-Home", "crashed twice as Home: handed Home back to the original launcher")
+                    } else {
+                        prefs.edit().putLong(KEY_LAST_CRASH, now).commit()
+                    }
+                }
+            }
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     private fun startDemo() {
