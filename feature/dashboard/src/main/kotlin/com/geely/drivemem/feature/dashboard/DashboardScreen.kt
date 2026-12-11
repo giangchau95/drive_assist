@@ -239,7 +239,7 @@ private fun WideDashboard(
         // Drive & Battery card takes the rest. Both rows can be reordered (arrange mode).
         val layout = uiState.layout
         val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1.65f).fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1.5f).fillMaxWidth()) {
             val statWidth = (maxWidth - DaBlockGap * 3) / 4
             val volumeWidth = (maxWidth - DaBlockGap * 2) * (0.62f / 3.37f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
@@ -260,7 +260,7 @@ private fun WideDashboard(
             }
         }
         Row(
-            Modifier.padding(top = DaBlockGap).weight(1f).fillMaxWidth(),
+            Modifier.padding(top = DaBlockGap).weight(1.1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             layout.stats.forEachIndexed { i, card ->
@@ -271,7 +271,7 @@ private fun WideDashboard(
                 }
             }
         }
-        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.9f))
+        AppsCard(uiState.pinnedApps, onAction, Modifier.padding(top = DaBlockGap).weight(0.85f))
     }
 }
 
@@ -435,17 +435,17 @@ private fun StatCard(
     modifier: Modifier = Modifier,
     valueColor: Color = DaTheme.colors.text,
 ) {
-    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
+    DaCard(modifier, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
         CardTitle(title)
-        BigValue(value, unit, valueColor, size = 44)
-        Spacer(Modifier.height(8.dp))
+        BigValue(value, unit, valueColor, size = 40)
+        Spacer(Modifier.height(4.dp))
         lines.forEach { (l, v) -> LineRow(l, v) }
     }
 }
 
 @Composable
 private fun ColumnScope.LineRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(label, style = DaTheme.typography.caption, color = DaTheme.colors.textDim, modifier = Modifier.weight(1f))
         Text(value, style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold), color = DaTheme.colors.text, maxLines = 1)
     }
