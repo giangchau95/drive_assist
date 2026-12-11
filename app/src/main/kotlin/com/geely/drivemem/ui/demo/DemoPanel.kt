@@ -59,10 +59,16 @@ fun BoxScope.DemoOverlay(viewModel: DemoViewModel = hiltViewModel()) {
     var view by remember { mutableStateOf(car.view()) }
     var seeding by remember { mutableStateOf(DemoMode.seeding) }
     LaunchedEffect(Unit) {
-        while (true) {
+        while (DemoMode.seeding) {
+            delay(1000)
+        }
+        seeding = false
+    }
+    LaunchedEffect(open) {
+        // The panel's numbers move while driving or charging; refresh only while it is open.
+        while (open) {
             view = car.view()
-            seeding = DemoMode.seeding
-            delay(500)
+            delay(1000)
         }
     }
     val c = DaTheme.colors
