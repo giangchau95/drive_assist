@@ -123,16 +123,10 @@ private fun ScaledApp(state: ShellUiState, onAction: (ShellAction) -> Unit) {
                     // Like the smali build: the charging banner sits on top of the stats tabs.
                     val stats = state.destination in STATS_TABS
                     AnimatedVisibility(visible = stats, enter = fadeIn(), exit = fadeOut()) { ChargingBannerRoute() }
-                    AnimatedContent(
-                        targetState = state.destination,
-                        transitionSpec = {
-                            // Short fade with a small lift: smooth on the head unit's GPU, never in the way.
-                            (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(tween(260)) { it / 24 })
-                                .togetherWith(fadeOut(tween(120)))
-                        },
-                        label = "tab",
-                        modifier = Modifier.weight(1f),
-                    ) { destination ->
+                    // No tab animation: on the head unit, composing the new tab while the old one
+                    // still animates out made every switch stutter (car test 2026-12-11).
+                    val destination = state.destination
+                    Box(Modifier.weight(1f)) {
                         Box(Modifier.fillMaxSize()) {
                             when (destination) {
                                 TopLevelDestination.Home -> DashboardRoute(

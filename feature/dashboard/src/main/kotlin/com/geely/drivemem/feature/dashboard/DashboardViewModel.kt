@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -44,9 +45,21 @@ class DashboardViewModel @Inject constructor(
     val live: StateFlow<LiveCar> = repository.live()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveCar())
 
+    /**
+     * Level just asked for, shown at once until the system reports it (or 1.5 s pass): the car
+     * applies a volume change with a delay, and without this the slider and the -/+ keys jump
+     * back to the old level for a moment.
+     */
+    private val requested = MutableStateFlow<Int?>(null)
+    private var requestedTimeout: Job? = null
+
     /** Media volume, kept in sync while the Home tab is on screen. */
-    val volume: StateFlow<VolumeState> = volumeRepository.observe()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VolumeState())
+    val volume: StateFlow<VolumeState> = combine(volumeRepository.observe(), requested) { v, r ->
+        if (r == null) v else {
+            if (v.level == r) requested.compareAndSet(r, null)
+            v.copy(level = r)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VolumeState())
 
     /** 12 V supply voltage for the header chip; null hides the chip. */
     val supplyVolts: StateFlow<Double?> = supplyVoltage.observe()
@@ -130,13 +143,30 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    /** Latest value wins: a slider drag sends many, only the last one needs to land. */
+    /**
+     * Latest value wins: a slider drag sends many, only the last one needs to land. Writes are
+     * spaced at least [VOLUME_WRITE_MS] apart so the car's audio service is not flooded.
+     */
     private fun setVolume(level: Int) {
         val max = volume.value.max
         val target = if (max > 0) level.coerceIn(0, max) else level.coerceAtLeast(0)
+        if (target == volume.value.level) return
+        requested.value = target
+        requestedTimeout?.cancel()
+        requestedTimeout = viewModelScope.launch {
+            kotlinx.coroutines.delay(1_500)
+            requested.value = null
+        }
         volumeJob?.cancel()
-        volumeJob = viewModelScope.launch { runCatching { volumeRepository.set(target) } }
+        volumeJob = viewModelScope.launch {
+            val wait = VOLUME_WRITE_MS - (System.currentTimeMillis() - lastVolumeWrite)
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            lastVolumeWrite = System.currentTimeMillis()
+            runCatching { volumeRepository.set(target) }
+        }
     }
+
+    private var lastVolumeWrite = 0L
 
     private fun refreshWeather() {
         viewModelScope.launch { runCatching { weather.refreshIfStale() } }
@@ -144,5 +174,6 @@ class DashboardViewModel @Inject constructor(
 
     private companion object {
         const val POWER_HISTORY = 60
+        const val VOLUME_WRITE_MS = 80L
     }
 }
