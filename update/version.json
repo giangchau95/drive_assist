@@ -1,8 +1,8 @@
 {
-  "versionCode": 29950097,
-  "versionName": "1.8.8-29950097",
+  "versionCode": 29950109,
+  "versionName": "1.8.9-29950109",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Drive Assist 1.8.8: the Apps card on Home is more compact, so app names always show under their icons."
+  "changelog": "Drive Assist 1.8.9: Home has a new Last trip card (distance, when and how long, battery used, consumption) in place of Vehicle status. The Power card is removed. The head unit does not report doors, locks or live power through standard properties, so those cards stayed empty."
 }

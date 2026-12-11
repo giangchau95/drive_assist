@@ -68,8 +68,14 @@ internal class DefaultDashboardRepository @Inject constructor(
         val lastCharge = runCatching { charging.overview(30).sessions.firstOrNull() }.getOrNull()
         val full = runCatching { trends.fullCharge() }.getOrNull()
         val recent = runCatching { daily.recentDays(14) }.getOrDefault(emptyList())
-        return DashboardSummary(day, month, lastCharge, full, recent)
+        val lastTrip = lastDrive(day) ?: runCatching {
+            recent.asReversed().firstOrNull { it.km > 0.05 && it.date != today }?.let { lastDrive(daily.day(it.date)) }
+        }.getOrNull()
+        return DashboardSummary(day, month, lastCharge, full, recent, lastTrip)
     }
+
+    private fun lastDrive(day: com.geely.drivemem.core.model.stats.DayOverview) =
+        day.sessions.filterIsInstance<com.geely.drivemem.core.model.stats.DaySession.Drive>().maxByOrNull { it.startMs }
 }
 
 /** Telemetry snapshot keys to [LiveCar] (pure, unit-tested). */

@@ -48,6 +48,7 @@ internal fun cardName(card: HomeCard): String = when (card) {
     HomeCard.FullCharge -> tr("Full charge", "Sạc đầy")
     HomeCard.Power -> tr("Power", "Công suất")
     HomeCard.Status -> tr("Vehicle status", "Trạng thái xe")
+    HomeCard.LastTrip -> tr("Last trip", "Chuyến gần nhất")
 }
 
 /**
