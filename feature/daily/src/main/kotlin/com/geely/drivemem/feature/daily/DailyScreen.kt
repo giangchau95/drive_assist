@@ -181,9 +181,7 @@ private fun valueUnit(value: String, unit: String, style: SpanStyle = unitStyle)
 }
 
 @Composable
-private fun CardTitle(text: String) {
-    Text(text, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim)
-}
+private fun CardTitle(text: String) = com.geely.drivemem.core.designsystem.component.DaCardTitle(text)
 
 @Composable
 private fun Hero(value: AnnotatedString, label: String) {
@@ -269,8 +267,7 @@ private fun TimeCard(o: DayOverview?, modifier: Modifier) {
 
 @Composable
 private fun SectionHeading(title: String, summary: AnnotatedString, caption: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.text, modifier = Modifier.weight(1f))
+    com.geely.drivemem.core.designsystem.component.DaCardTitle(title) {
         Text(summary, style = DaTheme.typography.caption, color = DaTheme.colors.textDim, modifier = Modifier.padding(start = 12.dp))
     }
     Text(caption, style = DaTheme.typography.caption, color = DaTheme.colors.textDim, modifier = Modifier.padding(top = 4.dp))

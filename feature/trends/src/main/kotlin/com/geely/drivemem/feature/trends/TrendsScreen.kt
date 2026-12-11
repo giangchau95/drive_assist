@@ -157,9 +157,7 @@ private fun ChartCard(
 }
 
 @Composable
-private fun CardTitle(text: String) {
-    Text(text, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim)
-}
+private fun CardTitle(text: String) = com.geely.drivemem.core.designsystem.component.DaCardTitle(text)
 
 @Composable
 private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> Unit, modifier: Modifier = Modifier) {

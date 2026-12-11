@@ -3,6 +3,7 @@ package com.geely.drivemem.feature.dashboard
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -175,8 +176,7 @@ fun DashboardScreen(
 private fun RecentDaysCard(uiState: DashboardUiState, modifier: Modifier = Modifier) {
     val days = uiState.summary?.recentDays.orEmpty()
     DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Last 14 days", style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim, modifier = Modifier.weight(1f))
+        com.geely.drivemem.core.designsystem.component.DaCardTitle("Last 14 days") {
             Text(
                 String.format(Locale.US, "%.0f km", days.sumOf { it.km }),
                 style = DaTheme.typography.label,
@@ -205,9 +205,7 @@ private fun RecentDaysCard(uiState: DashboardUiState, modifier: Modifier = Modif
 }
 
 @Composable
-private fun CardTitle(text: String) {
-    Text(text, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = DaTheme.colors.textDim)
-}
+private fun CardTitle(text: String) = com.geely.drivemem.core.designsystem.component.DaCardTitle(text)
 
 @Composable
 private fun BigValue(value: String, unit: String, color: Color = DaTheme.colors.text, size: Int = 56) {
@@ -231,7 +229,7 @@ private fun BatteryCard(live: LiveCar, modifier: Modifier) {
             soc == null -> c.textDim
             soc <= 15 -> c.danger
             soc <= 30 -> c.warn
-            else -> c.accent
+            else -> c.cool
         },
         label = "soc-color",
     )
@@ -245,15 +243,19 @@ private fun BatteryCard(live: LiveCar, modifier: Modifier) {
                 .fillMaxWidth()
                 .height(18.dp)
                 .clip(RoundedCornerShape(9.dp))
-                .background(c.cardHigh),
+                .background(c.tile),
         ) {
-            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(9.dp)).background(fillColor))
+            // Soft gradient fill (GeelyOS-style), ending in the state colour.
+            Box(
+                Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(fillColor.copy(alpha = 0.55f), fillColor))),
+            )
         }
         Spacer(Modifier.weight(1f).height(14.dp))
-        Row(Modifier.padding(top = 14.dp)) {
-            Fact("Range", live.rangeKm?.let { String.format(Locale.US, "%.0f km", it) } ?: "—", Modifier.weight(1f))
-            Fact("State", DashboardText.chargeState(live), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
-            Fact("A/C", when (live.acOn) { true -> "On"; false -> "Off"; null -> "—" }, Modifier.weight(0.6f))
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactTile("Range", live.rangeKm?.let { String.format(Locale.US, "%.0f km", it) } ?: "—", Modifier.weight(1f))
+            FactTile("State", DashboardText.chargeState(live), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
+            FactTile("A/C", when (live.acOn) { true -> "On"; false -> "Off"; null -> "—" }, Modifier.weight(0.7f))
         }
     }
 }
@@ -266,9 +268,10 @@ private fun DriveCard(live: LiveCar, modifier: Modifier) {
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("P", "R", "N", "D").forEach { g ->
                 val on = live.gear == g
-                val bg by animateColorAsState(if (on) c.accent else c.cardHigh, label = "gear-$g")
+                val bg by animateColorAsState(if (on) c.accent else c.tile, label = "gear-$g")
                 Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(bg),
+                    Modifier.size(56.dp).clip(DaTheme.shapes.control).background(bg)
+                        .border(DaTheme.shapes.strokeWidth, if (on) Color.Transparent else c.stroke, DaTheme.shapes.control),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(g, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = if (on) c.onAccent else c.textDim)
@@ -310,10 +313,10 @@ private fun WeatherCard(
             }
         }
         Spacer(Modifier.weight(1f).height(10.dp))
-        Row(Modifier.padding(top = 10.dp)) {
-            Fact("Car sensor", DashboardText.temp(live.outsideTempC), Modifier.weight(1f))
-            Fact("Today", day?.tempRange ?: "—", Modifier.weight(1f))
-            Fact("Rain", day?.precipitationMm?.let { String.format(Locale.US, "%.0f mm", it) } ?: "—", Modifier.weight(0.8f))
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FactTile("Car sensor", DashboardText.temp(live.outsideTempC), Modifier.weight(1f))
+            FactTile("Today", day?.tempRange ?: "—", Modifier.weight(1f))
+            FactTile("Rain", day?.precipitationMm?.let { String.format(Locale.US, "%.0f mm", it) } ?: "—", Modifier.weight(0.8f))
         }
         TimeZoneLine(weather.timeZone, nowMs, onAction)
     }
@@ -323,6 +326,22 @@ private fun WeatherCard(
 private fun Fact(label: String, value: String, modifier: Modifier = Modifier, color: Color = DaTheme.colors.text) {
     Column(modifier) {
         Text(label, style = DaTheme.typography.caption, color = DaTheme.colors.textDim)
+        Text(value, style = DaTheme.typography.label, color = color, maxLines = 1)
+    }
+}
+
+/** Fact inside a small raised tile, like the metric squares of the reference look. */
+@Composable
+private fun FactTile(label: String, value: String, modifier: Modifier = Modifier, color: Color = DaTheme.colors.text) {
+    val c = DaTheme.colors
+    Column(
+        modifier
+            .clip(DaTheme.shapes.control)
+            .background(c.tile)
+            .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(label, style = DaTheme.typography.caption, color = c.textDim, maxLines = 1)
         Text(value, style = DaTheme.typography.label, color = color, maxLines = 1)
     }
 }
