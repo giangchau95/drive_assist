@@ -101,12 +101,14 @@ fun TrendsScreen(
                     labels = series?.labels.orEmpty(),
                     emptyText = if (series == null) "" else tr("No data yet", "Chưa có dữ liệu"),
                     format = DaFormat::whole,
+                    height = 360.dp,
                 )
             } else ChartCard(
                 title = tr("Charging cost", "Chi phí sạc"),
                 head = chart?.costHead ?: "…",
                 sub = chart?.costSub.orEmpty(),
                 modifier = m,
+                headColor = DaTheme.colors.heat,
             ) {
                 DaBarChart(
                     values = series?.cost.orEmpty(),
@@ -114,16 +116,11 @@ fun TrendsScreen(
                     emptyText = if (series == null) "" else tr("No costs entered yet", "Chưa nhập chi phí"),
                     barColor = DaTheme.colors.heat,
                     format = DaFormat::compactVnd,
+                    height = 360.dp,
                 )
             }
         }
-        Text(
-            chart?.note.orEmpty(),
-            style = DaTheme.typography.caption,
-            color = DaTheme.colors.textDim,
-            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-        )
-        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = 12.dp), weights = listOf(1f, 1f), equalHeight = true) { i, m ->
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = com.geely.drivemem.core.designsystem.component.DaBlockGap), weights = listOf(1f, 1f), equalHeight = true) { i, m ->
             if (i == 0) FullChargeCard(uiState, onAction, m) else PriceCard(uiState.acPrice, onAction, m)
         }
         Spacer(Modifier.height(spacing.md))
@@ -140,17 +137,19 @@ private fun ChartCard(
     head: String,
     sub: String,
     modifier: Modifier = Modifier,
+    headColor: androidx.compose.ui.graphics.Color = DaTheme.colors.accent,
     chart: @Composable () -> Unit,
 ) {
-    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
-        CardTitle(title)
-        Text(head, style = DaTheme.typography.display, color = DaTheme.colors.text, modifier = Modifier.padding(top = 6.dp))
-        Text(
-            sub,
-            style = DaTheme.typography.caption,
-            color = DaTheme.colors.textDim,
-            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-        )
+    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 14.dp)) {
+        // Title, big number and the change vs last period on one line.
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                CardTitle(title)
+                Text(sub, style = DaTheme.typography.caption, color = DaTheme.colors.textDim, modifier = Modifier.padding(top = 4.dp))
+            }
+            Text(head, style = DaTheme.typography.display, color = headColor)
+        }
+        Spacer(Modifier.height(8.dp))
         chart()
     }
 }
@@ -162,7 +161,7 @@ private fun CardTitle(text: String) = com.geely.drivemem.core.designsystem.compo
 private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> Unit, modifier: Modifier = Modifier) {
     val status = uiState.fullCharge
     val text = status?.let(FullChargeText::of)
-    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
+    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 16.dp)) {
         CardTitle(tr("Full charge (LFP battery)", "Sạc đầy (pin LFP)"))
         Text(
             text?.head ?: "…",
@@ -176,19 +175,20 @@ private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> U
         )
         Text(
             text?.sub.orEmpty(),
-            style = DaTheme.typography.bodyDim,
+            style = DaTheme.typography.caption,
             color = DaTheme.colors.textDim,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
         )
+        Spacer(Modifier.weight(1f))
         if (status != null) {
             val other = if (status.intervalDays == 30) 15 else 30
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DaButton(
-                    tr("Goal: every ${status.intervalDays} days  →  $other", "Mục tiêu: mỗi ${status.intervalDays} ngày  →  $other"),
+                    tr("Goal: ${status.intervalDays} → $other days", "Mục tiêu: ${status.intervalDays} → $other ngày"),
                     { onAction(TrendsAction.ToggleInterval) },
-                    Modifier.fillMaxWidth(),
+                    Modifier.weight(1f),
                 )
-                DaButton(tr("I charged to 100% on…", "Tôi đã sạc đầy 100% vào…"), { onAction(TrendsAction.PickFullChargeDate) }, Modifier.fillMaxWidth())
+                DaButton(tr("Charged 100% on…", "Đã sạc đầy ngày…"), { onAction(TrendsAction.PickFullChargeDate) }, Modifier.weight(1f))
             }
         }
     }
@@ -196,7 +196,7 @@ private fun FullChargeCard(uiState: TrendsUiState, onAction: (TrendsAction) -> U
 
 @Composable
 private fun PriceCard(acPrice: Long, onAction: (TrendsAction) -> Unit, modifier: Modifier = Modifier) {
-    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
+    DaCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 16.dp)) {
         CardTitle(tr("Charging price", "Giá sạc"))
         Text(
             "AC: " + DaFormat.vnd(acPrice.toDouble()).replace(" đ", " đ/kWh"),
@@ -205,19 +205,15 @@ private fun PriceCard(acPrice: Long, onAction: (TrendsAction) -> Unit, modifier:
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            tr(
-                "AC sessions are costed automatically. For DC fast charging the price depends on the provider: " +
-                    "open Charging history and enter the price per kWh (or the total) for each DC session.",
-                "Phiên sạc AC được tính tiền tự động. Sạc nhanh DC thì giá tuỳ nhà cung cấp: " +
-                    "mở Lịch sử sạc và nhập giá mỗi kWh (hoặc tổng tiền) cho từng phiên DC.",
-            ),
-            style = DaTheme.typography.bodyDim,
+            tr("DC: enter the price per session in the Charging tab.", "DC: nhập giá từng phiên ở tab Sạc."),
+            style = DaTheme.typography.caption,
             color = DaTheme.colors.textDim,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DaButton(tr("Change AC price", "Đổi giá AC"), { onAction(TrendsAction.EditAcPrice) }, Modifier.fillMaxWidth())
-            DaButton(tr("Recalculate AC sessions", "Tính lại các phiên AC"), { onAction(TrendsAction.AskRecalc) }, Modifier.fillMaxWidth())
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DaButton(tr("Change AC price", "Đổi giá AC"), { onAction(TrendsAction.EditAcPrice) }, Modifier.weight(1f))
+            DaButton(tr("Recalculate AC", "Tính lại AC"), { onAction(TrendsAction.AskRecalc) }, Modifier.weight(1f))
         }
     }
 }
