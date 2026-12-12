@@ -83,63 +83,75 @@ internal fun gearColor(g: String): Pair<Color, Color> {
     }
 }
 
-/** Drive and battery in one card (GeelyOS-like): gears and speed on top, battery below. */
+/**
+ * Drive and battery in one card (GeelyOS-like): the EX2 photo in the middle, gears and speed on
+ * the left, battery level, range and odometer on the right; battery bar and state tiles below.
+ */
 @Composable
 internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
     val c = DaTheme.colors
-    DaCard(modifier, contentPadding = PaddingValues(22.dp)) {
+    val soc = live.socPct
+    val color by animateColorAsState(batteryColor(soc), label = "soc-color")
+    val fraction by animateFloatAsState(((soc ?: 0) / 100f).coerceIn(0f, 1f), label = "soc")
+    DaCard(modifier, contentPadding = PaddingValues(horizontal = 22.dp, vertical = 18.dp)) {
         CardTitle(tr("Drive & Battery", "Lái xe & Pin"))
-        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Top) {
-            Column {
-                Row(
-                    Modifier.clip(DaTheme.shapes.control).background(c.tile)
-                        .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf("P", "R", "N", "D").forEach { g ->
-                        val on = live.gear == g
-                        val (activeBg, activeFg) = gearColor(g)
-                        val bg by animateColorAsState(if (on) activeBg else Color.Transparent, label = "gear-$g")
-                        Box(Modifier.size(54.dp).clip(DaTheme.shapes.control).background(bg), contentAlignment = Alignment.Center) {
-                            Text(g, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = if (on) activeFg else c.textDim)
+        Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Left: gear selector, then speed.
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Row(
+                        Modifier.clip(DaTheme.shapes.control).background(c.tile)
+                            .border(DaTheme.shapes.strokeWidth, c.stroke, DaTheme.shapes.control).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf("P", "R", "N", "D").forEach { g ->
+                            val on = live.gear == g
+                            val (activeBg, activeFg) = gearColor(g)
+                            val bg by animateColorAsState(if (on) activeBg else Color.Transparent, label = "gear-$g")
+                            Box(Modifier.size(50.dp).clip(DaTheme.shapes.control).background(bg), contentAlignment = Alignment.Center) {
+                                Text(g, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = if (on) activeFg else c.textDim)
+                            }
                         }
                     }
+                    Text(DashboardText.gearName(live.gear, LocalAppLanguage.current), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 4.dp))
                 }
-                Text(DashboardText.gearName(live.gear, LocalAppLanguage.current), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
+                Column {
+                    BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 52)
+                    Text(tr("Speed", "Tốc độ"), style = DaTheme.typography.caption, color = c.textDim)
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 60)
-                Text(tr("Speed", "Tốc độ"), style = DaTheme.typography.caption, color = c.textDim)
+            // Middle: the car.
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.ex2_front),
+                contentDescription = "Geely EX2",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 16.dp),
+            )
+            // Right: battery level, range, odometer.
+            Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceBetween) {
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    Text(soc?.let { "$it%" } ?: "—", style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = color)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    BigValue(live.rangeKm?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "km", size = 44)
+                    Text(tr("Range", "Quãng đường còn"), style = DaTheme.typography.caption, color = c.textDim)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—", style = DaTheme.typography.label, color = c.text, maxLines = 1)
+                    Text(tr("Odometer", "ODO"), style = DaTheme.typography.caption, color = c.textDim)
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Fact(tr("Odometer", "ODO"), live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—")
         }
-        Spacer(Modifier.weight(1f).height(16.dp))
-
-        // Battery: range on the left, level pill on the right, level-coloured bar below.
-        val soc = live.socPct
-        val color by animateColorAsState(batteryColor(soc), label = "soc-color")
-        val fraction by animateFloatAsState(((soc ?: 0) / 100f).coerceIn(0f, 1f), label = "soc")
-        Row(verticalAlignment = Alignment.Bottom) {
-            BigValue(live.rangeKm?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "km", size = 44)
-            Text(tr("  range", "  quãng đường"), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(bottom = 8.dp))
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 6.dp),
-            ) {
-                Text(soc?.let { "$it%" } ?: "—", style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = color)
-            }
-        }
+        // Battery bar, then state tiles.
         Box(
-            Modifier.padding(top = 10.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)).background(c.tile),
+            Modifier.padding(top = 10.dp).fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(c.tile),
         ) {
             Box(
-                Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(7.dp))
                     .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color))),
             )
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FactTile(tr("State", "Trạng thái"), DashboardText.chargeState(live, LocalAppLanguage.current), Modifier.weight(1f), if (live.charging == true) c.good else c.text)
             FactTile(tr("A/C", "Điều hoà"), when (live.acOn) { true -> tr("On", "Bật"); false -> tr("Off", "Tắt"); null -> "—" }, Modifier.weight(0.6f))
         }
@@ -156,15 +168,16 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
     val shown = dragging ?: volume.level.toFloat()
     // Small card at the end of the stats row: level in the title, slider, then -/+.
     DaCard(modifier, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
-        com.geely.drivemem.core.designsystem.component.DaCardTitle(tr("Volume", "Âm lượng")) {
-            Text(
-                if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
-                style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold),
-                color = c.text,
-                maxLines = 1,
-            )
-        }
+        CardTitle(tr("Volume", "Âm lượng"))
         Spacer(Modifier.weight(1f))
+        Text(
+            if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
+            style = DaTheme.typography.display.copy(fontSize = 56.sp, lineHeight = 62.sp),
+            color = c.text,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
         // Wide card: − slider + on one line; narrow: slider above the two keys.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth > 480.dp
