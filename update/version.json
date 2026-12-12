@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951079,
-  "versionName": "1.8.13-29951079",
+  "versionCode": 29951351,
+  "versionName": "1.8.14-29951351",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Stats tabs redesigned like Home: key-number cards (Daily: distance, consumption, battery, charging; Charging: energy, total cost, cost per 100 km, AC/DC count), battery range bar inside each charging session, larger Trends charts, compact settings cards."
+  "changelog": "HAL Inspector: new Packages view lists installed apps and their screens (exported, launch categories) with a Try open button, to find the car's Apple CarPlay entry for the Home Apps card."
 }
