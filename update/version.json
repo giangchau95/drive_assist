@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951367,
-  "versionName": "1.8.15-29951367",
+  "versionCode": 29951376,
+  "versionName": "1.8.16-29951376",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Home Apps card: Apple CarPlay is now always the first app (cannot be removed) and opens the car's own CarPlay. Android Auto can be pinned too."
+  "changelog": "HAL Inspector > Packages: \"Open in app area\" button (opens an app inside Drive Assist's own window area, above the dock) and \"Search code\" (finds strings in installed apps' code), to fix CarPlay covering the dock."
 }
