@@ -58,7 +58,9 @@ internal class DefaultDashboardRepository @Inject constructor(
         if (!car.isReady && !car.connect()) return LiveCar(readAtMs = clock.nowMs())
         val charging = actor.get(CarActor.IS_CHARGING).asCharging()
         val map = telemetry.snapshot(car, charging)
-        return DashboardMapping.live(map, car.readOutsideTempC()?.toDouble(), charging, clock.nowMs())
+        val socExact = com.geely.drivemem.core.engine.car.PropIds.TELEMETRY_AREAS.asSequence().mapNotNull { car.readFloat(com.geely.drivemem.core.engine.car.PropIds.BATTERY_SOC, it) }.firstOrNull()
+            ?.toDouble()?.takeIf { !it.isNaN() && it in 0.0..100.0 }
+        return DashboardMapping.live(map, car.readOutsideTempC()?.toDouble(), charging, clock.nowMs()).copy(socExact = socExact)
     }
 
     override suspend fun summary(): DashboardSummary {

@@ -66,3 +66,13 @@ class TestVehicleStatusRepository(
     val state = MutableStateFlow(initial)
     override fun observe(intervalMs: Long): Flow<com.geely.drivemem.core.model.home.VehicleStatus> = state
 }
+
+class TestTripMeterRepository : com.geely.drivemem.core.data.home.TripMeterRepository {
+    private val _meters = MutableStateFlow(com.geely.drivemem.core.model.home.TripMeterId.entries.associateWith { com.geely.drivemem.core.model.home.TripMeter(it) })
+    override val meters: StateFlow<Map<com.geely.drivemem.core.model.home.TripMeterId, com.geely.drivemem.core.model.home.TripMeter>> = _meters
+    override fun reset(id: com.geely.drivemem.core.model.home.TripMeterId, nowMs: Long, odoKm: Double?) {
+        _meters.value = _meters.value + (id to com.geely.drivemem.core.model.home.TripMeter(id, nowMs, odoKm))
+    }
+    override suspend fun stats(meter: com.geely.drivemem.core.model.home.TripMeter, liveOdoKm: Double?, nowMs: Long) =
+        if (meter.started) com.geely.drivemem.core.model.home.TripMeterStats(distanceKm = 12.0, energyKwh = 1.8) else com.geely.drivemem.core.model.home.TripMeterStats()
+}

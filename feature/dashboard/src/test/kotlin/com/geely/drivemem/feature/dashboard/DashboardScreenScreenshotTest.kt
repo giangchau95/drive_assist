@@ -55,11 +55,11 @@ class DashboardScreenScreenshotTest {
     )
 
     private val weather = WeatherSnapshot(
-        current = CurrentWeather(WeatherCondition.PartlyCloudy, 31.0, 9.0, true, now),
+        current = CurrentWeather(WeatherCondition.PartlyCloudy, 31.0, 9.0, true, now, humidityPct = 63, uvIndex = 7.0),
         days = (28..41).associate { i ->
             val d = if (i <= 30) "2026-11-%02d".format(i) else "2026-12-%02d".format(i - 30)
             val c = listOf(WeatherCondition.Clear, WeatherCondition.PartlyCloudy, WeatherCondition.Rain, WeatherCondition.Cloudy, WeatherCondition.Thunderstorm)[i % 5]
-            d to DayWeather(d, c, 32.0, 25.0, 6.4, 14.0)
+            d to DayWeather(d, c, 32.0, 25.0, 6.4, 14.0, rainChancePct = 40)
         },
         source = "gps",
         timeZone = com.geely.drivemem.core.model.weather.WeatherTimeZone(
@@ -84,16 +84,15 @@ class DashboardScreenScreenshotTest {
         ),
     )
 
-    private val doors = com.geely.drivemem.core.model.home.VehicleStatus(
-        doors = mapOf(
-            com.geely.drivemem.core.model.home.CarOpening.FrontLeft to true,
-            com.geely.drivemem.core.model.home.CarOpening.FrontRight to false,
-            com.geely.drivemem.core.model.home.CarOpening.RearLeft to false,
-            com.geely.drivemem.core.model.home.CarOpening.RearRight to true,
-        ),
-    )
+    private val live = LiveCar(72, socExact = 72.4, rangeKm = 288.0, speedKmh = 0.0, gear = "P", odometerKm = 12_345.0, outsideTempC = 29.5, charging = false, plugged = true, acOn = true)
 
-    private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
+    private val trips = mapOf(
+        com.geely.drivemem.core.model.home.TripMeterId.A to com.geely.drivemem.core.model.home.TripMeter(com.geely.drivemem.core.model.home.TripMeterId.A, now - 5 * 86_400_000L, 12_000.0),
+        com.geely.drivemem.core.model.home.TripMeterId.B to com.geely.drivemem.core.model.home.TripMeter(com.geely.drivemem.core.model.home.TripMeterId.B),
+    )
+    private val tripStats = mapOf(
+        com.geely.drivemem.core.model.home.TripMeterId.A to com.geely.drivemem.core.model.home.TripMeterStats(345.6, 410.0, 46.2, 38.5, 134_750.0, 12, 2),
+    )
 
     private fun shot(
         name: String,
@@ -106,7 +105,7 @@ class DashboardScreenScreenshotTest {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), vehicle = doors, compact = compact) }
+                    DaBackground { DashboardScreen(state.copy(tripMeters = trips, tripStats = tripStats), live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), compact = compact) }
                 }
             }
         }

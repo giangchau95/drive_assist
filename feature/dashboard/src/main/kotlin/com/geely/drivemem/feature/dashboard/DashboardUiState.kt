@@ -28,6 +28,10 @@ data class DashboardUiState(
     val layout: HomeLayout = HomeLayout(),
     /** Arrange mode: cards show move handles instead of their own controls. */
     val arranging: Boolean = false,
+    /** Trip meter shown on the Trip card. */
+    val tripSelected: com.geely.drivemem.core.model.home.TripMeterId = com.geely.drivemem.core.model.home.TripMeterId.A,
+    val tripMeters: Map<com.geely.drivemem.core.model.home.TripMeterId, com.geely.drivemem.core.model.home.TripMeter> = emptyMap(),
+    val tripStats: Map<com.geely.drivemem.core.model.home.TripMeterId, com.geely.drivemem.core.model.home.TripMeterStats> = emptyMap(),
 )
 
 sealed interface DashboardAction {
@@ -51,11 +55,20 @@ sealed interface DashboardAction {
     data class MoveCard(val card: HomeCard, val delta: Int) : DashboardAction
     data object ResetLayout : DashboardAction
 
+    data class SelectTrip(val id: com.geely.drivemem.core.model.home.TripMeterId) : DashboardAction
+    data class ResetTrip(val id: com.geely.drivemem.core.model.home.TripMeterId) : DashboardAction
+
     /** Opens Android's Date & time settings (handled by the route). */
     data object OpenSystemDateSettings : DashboardAction
 }
 
 internal object DashboardText {
+    /** "95,2%" (VI) / "95.2%" (EN): one decimal when the car gives one, else the whole percent. */
+    fun socPercent(exact: Double?, rounded: Int?, lang: com.geely.drivemem.core.model.AppLanguage): String {
+        val v = exact ?: rounded?.toDouble() ?: return "—"
+        val s = String.format(Locale.US, "%.1f", v)
+        return (if (lang == com.geely.drivemem.core.model.AppLanguage.Vietnamese) s.replace('.', ',') else s) + "%"
+    }
     fun km(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.1f", v)
     fun whole(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.0f", v)
     fun efficiency(v: Double): String = if (v > 0) String.format(Locale.US, "%.1f", v) else "—"

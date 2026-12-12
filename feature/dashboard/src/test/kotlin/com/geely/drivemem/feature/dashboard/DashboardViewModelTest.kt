@@ -25,7 +25,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `loads the summary and weather, reloads on updates and resume`() = runTest(main.testDispatcher) {
-        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestVehicleStatusRepository())
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestTripMeterRepository())
         runCurrent()
         assertNotNull(vm.uiState.value.summary)
         assertEquals("2026-12-11", vm.uiState.value.today)
@@ -49,7 +49,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `time zone dialog and choice`() = runTest(main.testDispatcher) {
-        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestVehicleStatusRepository())
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestTripMeterRepository())
         runCurrent()
         vm.onAction(DashboardAction.OpenTimeZone)
         assertEquals(true, vm.uiState.value.timeZoneDialog)
@@ -69,7 +69,7 @@ class DashboardViewModelTest {
     @Test
     fun `volume steps and slider write the clamped level`() = runTest(main.testDispatcher) {
         val volume = com.geely.drivemem.core.testing.TestVolumeRepository()
-        val vm = DashboardViewModel(repo, weather, volume, com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestVehicleStatusRepository())
+        val vm = DashboardViewModel(repo, weather, volume, com.geely.drivemem.core.testing.TestShortcutsRepository(), com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestTripMeterRepository())
         val job = backgroundScope.launch { vm.volume.collect {} }
         runCurrent()
         assertEquals(12, vm.volume.value.level)
@@ -96,7 +96,7 @@ class DashboardViewModelTest {
         val maps = com.geely.drivemem.core.model.home.LauncherApp("com.maps", "Maps")
         val music = com.geely.drivemem.core.model.home.LauncherApp("com.music", "Music")
         val shortcuts = com.geely.drivemem.core.testing.TestShortcutsRepository(listOf(maps, music))
-        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), shortcuts, com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestVehicleStatusRepository())
+        val vm = DashboardViewModel(repo, weather, com.geely.drivemem.core.testing.TestVolumeRepository(), shortcuts, com.geely.drivemem.core.testing.TestSupplyVoltageRepository(), com.geely.drivemem.core.testing.TestHomeSettingsRepository(), com.geely.drivemem.core.testing.TestTripMeterRepository())
         runCurrent()
         vm.onAction(DashboardAction.OpenAppPicker)
         runCurrent()
