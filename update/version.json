@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951065,
-  "versionName": "1.8.12-29951065",
+  "versionCode": 29951079,
+  "versionName": "1.8.13-29951079",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Home redesign: weather chip (humidity, rain, UV) next to the 12V chip, Drive & Battery with EX2 photo and battery % with one decimal, Volume in the top row, new Trip A/B card (distance, energy, average use, charged kWh and cost since reset)."
+  "changelog": "Stats tabs redesigned like Home: key-number cards (Daily: distance, consumption, battery, charging; Charging: energy, total cost, cost per 100 km, AC/DC count), battery range bar inside each charging session, larger Trends charts, compact settings cards."
 }
