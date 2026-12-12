@@ -51,6 +51,7 @@ import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.home.HomeCard
+import com.geely.drivemem.core.model.home.VehicleStatus
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.stats.DaySession
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
@@ -69,6 +70,7 @@ fun DashboardRoute(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val volume by viewModel.volume.collectAsStateWithLifecycle()
     val supplyVolts by viewModel.supplyVolts.collectAsStateWithLifecycle()
+    val vehicle by viewModel.vehicle.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
@@ -79,6 +81,7 @@ fun DashboardRoute(
         uiState = uiState,
         live = live,
         volume = volume,
+        vehicle = vehicle,
         onAction = {
             when (it) {
                 DashboardAction.OpenInspector -> onOpenInspector()
@@ -133,12 +136,13 @@ fun DashboardScreen(
     nowMs: Long,
     volume: VolumeState = VolumeState(),
     header: HeaderInfo = HeaderInfo(),
+    vehicle: VehicleStatus = VehicleStatus(),
     compact: Boolean = com.geely.drivemem.core.designsystem.layout.LocalCompact.current,
 ) {
     if (compact) {
-        CompactDashboard(uiState, live, onAction, modifier, nowMs, volume, header)
+        CompactDashboard(uiState, live, onAction, modifier, nowMs, volume, header, vehicle)
     } else {
-        WideDashboard(uiState, live, onAction, modifier, nowMs, volume, header)
+        WideDashboard(uiState, live, onAction, modifier, nowMs, volume, header, vehicle)
     }
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
     if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
@@ -173,6 +177,7 @@ private fun CompactDashboard(
     nowMs: Long,
     volume: VolumeState,
     header: HeaderInfo,
+    vehicle: VehicleStatus,
 ) {
     val layout = uiState.layout
     val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
@@ -185,11 +190,12 @@ private fun CompactDashboard(
             Row(Modifier.padding(bottom = DaBlockGap).fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
                 cards.forEach { card ->
                     val i = layout.top.indexOf(card)
-                    val w = if (card == HomeCard.Volume) 0.8f else 1f
+                    val w = if (card == HomeCard.Volume || card == HomeCard.Status) 0.8f else 1f
                     ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
                         when (card) {
                             HomeCard.Weather -> WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, m)
                             HomeCard.Volume -> VolumeCard(volume, onAction, m)
+                            HomeCard.Status -> DoorsCard(vehicle, m)
                             else -> DriveBatteryCard(live, m)
                         }
                     }
@@ -223,6 +229,7 @@ private fun WideDashboard(
     nowMs: Long,
     volume: VolumeState,
     header: HeaderInfo,
+    vehicle: VehicleStatus,
 ) {
     Column(modifier.fillMaxSize()) {
         // HAL Inspector is hidden: long-press the wordmark to open it (only needed to read car specs).
@@ -233,18 +240,21 @@ private fun WideDashboard(
         val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1.5f).fillMaxWidth()) {
             val statWidth = (maxWidth - DaBlockGap * 3) / 4
-            val volumeWidth = (maxWidth - DaBlockGap * 2) * (0.62f / 3.37f)
+            val volumeWidth = (maxWidth - DaBlockGap * 2) * (0.55f / 3.37f)
+            val doorsWidth = (maxWidth - DaBlockGap * 2) * (0.58f / 3.37f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
                 layout.top.forEachIndexed { i, card ->
                     val slot = when (card) {
                         HomeCard.Weather -> Modifier.width(statWidth)
                         HomeCard.Volume -> Modifier.width(volumeWidth)
+                        HomeCard.Status -> Modifier.width(doorsWidth)
                         else -> Modifier.weight(1f)
                     }.fillMaxHeight()
                     ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, slot) { m ->
                         when (card) {
                             HomeCard.Weather -> WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, m)
                             HomeCard.Volume -> VolumeCard(volume, onAction, m)
+                            HomeCard.Status -> DoorsCard(vehicle, m)
                             else -> DriveBatteryCard(live, m)
                         }
                     }
