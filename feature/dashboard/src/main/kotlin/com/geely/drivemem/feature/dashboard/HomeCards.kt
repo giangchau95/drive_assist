@@ -165,24 +165,48 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
             )
         }
         Spacer(Modifier.weight(1f))
-        Slider(
-            value = shown,
-            onValueChange = {
-                dragging = it
-                // Only whole steps reach the car; the view model drops repeats.
-                onAction(DashboardAction.SetVolume(Math.round(it)))
-            },
-            // On release the thumb settles on the step that was sent (shown until the car confirms).
-            onValueChangeFinished = { dragging = null },
-            valueRange = 0f..max.toFloat(),
-            enabled = volume.available,
-            colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.tile),
-        )
-        Spacer(Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(-1)) }
-            StepButton("+", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(1)) }
+        // Wide card: − slider + on one line; narrow: slider above the two keys.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val wide = maxWidth > 480.dp
+            val slider: @Composable (Modifier) -> Unit = { m ->
+                Slider(
+                    value = shown,
+                    onValueChange = {
+                        dragging = it
+                        // Only whole steps reach the car; the view model drops repeats.
+                        onAction(DashboardAction.SetVolume(Math.round(it)))
+                    },
+                    // On release the thumb settles on the step that was sent (shown until the car confirms).
+                    onValueChangeFinished = { dragging = null },
+                    valueRange = 0f..max.toFloat(),
+                    enabled = volume.available,
+                    colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.tile),
+                    modifier = m,
+                )
+            }
+            if (wide) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    StepButton("−", volume.available, Modifier.width(96.dp)) { onAction(DashboardAction.StepVolume(-1)) }
+                    slider(Modifier.weight(1f))
+                    StepButton("+", volume.available, Modifier.width(96.dp)) { onAction(DashboardAction.StepVolume(1)) }
+                }
+            } else {
+                Column {
+                    slider(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StepButton("−", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(-1)) }
+                        StepButton("+", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(1)) }
+                    }
+                }
+            }
         }
+        Spacer(Modifier.weight(1f))
+        Text(
+            if (volume.available) tr("Level ${Math.round(shown)} of ${volume.max}", "Mức ${Math.round(shown)}/${volume.max}") else tr("Not available", "Không khả dụng"),
+            style = DaTheme.typography.caption,
+            color = c.textDim,
+        )
     }
 }
 

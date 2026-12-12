@@ -264,8 +264,8 @@ private fun WideDashboard(
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             layout.stats.forEachIndexed { i, card ->
-                // Volume is the small card at the end of the stats row.
-                val w = if (card == HomeCard.Volume) 0.72f else 1f
+                // Stats 1.5 each, Volume 4 (person's ratio 1.5-1.5-1.5-1.5-4).
+                val w = if (card == HomeCard.Volume) 4f else 1.5f
                 ArrangeSlot(card, i, layout.stats.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
                     StatsCard(card, uiState, live, volume, onAction, m)
                 }
