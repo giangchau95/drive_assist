@@ -344,7 +344,8 @@ internal fun AppPicker(apps: List<LauncherApp>, pinned: Set<String>, onAction: (
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                apps.forEach { app ->
+                // CarPlay is always on the card, so the pin picker leaves it out.
+                apps.filter { launches || it.packageName != com.geely.drivemem.core.model.home.ProjectionApps.CARPLAY_PACKAGE }.forEach { app ->
                     val on = !launches && app.packageName in pinned
                     Column(
                         Modifier
