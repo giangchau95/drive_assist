@@ -57,6 +57,7 @@ class DailyScreenScreenshotTest {
         overview = DayOverview(
             "2026-12-10", "thursday, December 10", distanceKm = 58.0, firstBatteryPct = 82, lastBatteryPct = 91,
             minBatteryPct = 64, drivingMinutes = 87.0, avgSpeedKmh = 40.0, avgTempC = 27.5, chargeCount = 1, chargeKwh = 13.9,
+            netKwh = 8.0, regenKwh = 0.4, efficiencyKwh100km = 13.8, chargeCost = 76450.0,
             sessions = sessions,
         ),
         hourly = hourly,
