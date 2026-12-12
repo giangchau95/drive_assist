@@ -68,6 +68,12 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
     }
 
     override fun launch(packageName: String): Boolean {
+        if (packageName == ProjectionApps.CARPLAY_PACKAGE) {
+            val sent = runCatching {
+                context.sendBroadcast(Intent(ProjectionApps.CARPLAY_FOREGROUND_ACTION).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES))
+            }.isSuccess
+            if (sent) return true
+        }
         val intent = launchIntent(packageName) ?: return false
         // Same flags as the car's own launcher: a new task, or the running one brought back as it was.
         // The car's window manager places it in the app area above the dock, like any app.
