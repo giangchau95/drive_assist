@@ -37,4 +37,19 @@ class PackagesViewModelTest {
         assertEquals("Opened CarPlayActivity", vm.uiState.value.notice)
         assertTrue(vm.uiState.value.summary.contains("2 packages, 1 projection"))
     }
+
+    @Test
+    fun `searches code of all packages and opens in a window`() = runTest(main.testDispatcher) {
+        val vm = PackagesViewModel(repo)
+        runCurrent()
+        vm.onAction(PackagesAction.OpenCodeSearch)
+        vm.onAction(PackagesAction.CodePattern("njda"))
+        vm.onAction(PackagesAction.RunCodeSearch)
+        runCurrent()
+        assertEquals(listOf("com.flyme.auto.music" to "com.njda.carplay.action.SHOW"), vm.uiState.value.code!!.results)
+        assertEquals(2, repo.searches.single().first.size)
+        val carplay = repo.packages.first().activities.first()
+        vm.onAction(PackagesAction.Open("com.ecarx.carplay", carplay, intArrayOf(0, 80, 1920, 970)))
+        assertEquals("com.ecarx.carplay/com.ecarx.carplay.ui.CarPlayActivity 0,80,1920,970", repo.opened.single())
+    }
 }

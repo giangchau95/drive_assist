@@ -27,8 +27,16 @@ class TestPackageInspectorRepository(
         return packages
     }
 
-    override fun open(packageName: String, activity: InstalledActivity): String {
-        opened += "$packageName/${activity.name}"
+    override fun open(packageName: String, activity: InstalledActivity, bounds: IntArray?): String {
+        opened += "$packageName/${activity.name}" + (bounds?.let { " " + it.joinToString(",") } ?: "")
         return "Opened ${activity.shortName}"
+    }
+
+    var codeHits: List<Pair<String, String>> = listOf("com.flyme.auto.music" to "com.njda.carplay.action.SHOW")
+    val searches = mutableListOf<Pair<List<String>, String>>()
+
+    override suspend fun searchCode(packages: List<String>, pattern: Regex, limit: Int): List<Pair<String, String>> {
+        searches += packages to pattern.pattern
+        return codeHits.filter { it.first in packages && pattern.containsMatchIn(it.second) }
     }
 }
