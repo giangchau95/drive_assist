@@ -108,17 +108,15 @@ internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
                             val on = live.gear == g
                             val (activeBg, activeFg) = gearColor(g)
                             val bg by animateColorAsState(if (on) activeBg else Color.Transparent, label = "gear-$g")
-                            Box(Modifier.size(50.dp).clip(DaTheme.shapes.control).background(bg), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(46.dp).clip(DaTheme.shapes.control).background(bg), contentAlignment = Alignment.Center) {
                                 Text(g, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = if (on) activeFg else c.textDim)
                             }
                         }
                     }
                     Text(DashboardText.gearName(live.gear, LocalAppLanguage.current), style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(top = 4.dp))
                 }
-                Column {
-                    BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 52)
-                    Text(tr("Speed", "Tốc độ"), style = DaTheme.typography.caption, color = c.textDim)
-                }
+                // Speed: the km/h unit names it, no caption (keeps the column short).
+                BigValue(DashboardText.whole(live.speedKmh), "km/h", size = 64)
             }
             // Middle: the car.
             androidx.compose.foundation.Image(
@@ -127,18 +125,18 @@ internal fun DriveBatteryCard(live: LiveCar, modifier: Modifier) {
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 16.dp),
             )
-            // Right: battery level, range, odometer.
+            // Right: odometer on top, range, battery level at the bottom next to the bar.
             Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    Text(soc?.let { "$it%" } ?: "—", style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = color)
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—", style = DaTheme.typography.label, color = c.text, maxLines = 1)
+                    Text(tr("Odometer", "ODO"), style = DaTheme.typography.caption, color = c.textDim)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     BigValue(live.rangeKm?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "km", size = 44)
                     Text(tr("Range", "Quãng đường còn"), style = DaTheme.typography.caption, color = c.textDim)
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(live.odometerKm?.let { String.format(Locale.US, "%,.0f km", it) } ?: "—", style = DaTheme.typography.label, color = c.text, maxLines = 1)
-                    Text(tr("Odometer", "ODO"), style = DaTheme.typography.caption, color = c.textDim)
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    Text(DashboardText.socPercent(live.socExact, soc, LocalAppLanguage.current), style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold), color = color)
                 }
             }
         }

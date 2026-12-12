@@ -84,7 +84,7 @@ class DashboardScreenScreenshotTest {
         ),
     )
 
-    private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
+    private val live = LiveCar(72, socExact = 72.4, rangeKm = 288.0, speedKmh = 0.0, gear = "P", odometerKm = 12_345.0, outsideTempC = 29.5, charging = false, plugged = true, acOn = true)
 
     private fun shot(
         name: String,

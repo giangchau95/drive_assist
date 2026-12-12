@@ -3,6 +3,8 @@ package com.geely.drivemem.core.model.dashboard
 /** Live values read from the car every few seconds; null when the car service does not answer. */
 data class LiveCar(
     val socPct: Int? = null,
+    /** Battery level with its decimals as the car reports it (socPct is rounded); null when unknown. */
+    val socExact: Double? = null,
     val rangeKm: Double? = null,
     val speedKmh: Double? = null,
     val gear: String? = null,

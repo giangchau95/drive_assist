@@ -56,6 +56,12 @@ sealed interface DashboardAction {
 }
 
 internal object DashboardText {
+    /** "95,2%" (VI) / "95.2%" (EN): one decimal when the car gives one, else the whole percent. */
+    fun socPercent(exact: Double?, rounded: Int?, lang: com.geely.drivemem.core.model.AppLanguage): String {
+        val v = exact ?: rounded?.toDouble() ?: return "—"
+        val s = String.format(Locale.US, "%.1f", v)
+        return (if (lang == com.geely.drivemem.core.model.AppLanguage.Vietnamese) s.replace('.', ',') else s) + "%"
+    }
     fun km(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.1f", v)
     fun whole(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.0f", v)
     fun efficiency(v: Double): String = if (v > 0) String.format(Locale.US, "%.1f", v) else "—"
