@@ -53,7 +53,7 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
             .map { (p, l) -> LauncherApp(p, l, ProjectionApps.matches(p, l)) }
         // Known projection apps with no such entry still show when they have any launch intent.
         val extra = ProjectionApps.KNOWN
-            .filter { p -> found.none { it.packageName == p } && pm.getLaunchIntentForPackage(p) != null }
+            .filter { p -> found.none { it.packageName == p } && launchIntent(p) != null }
             .mapNotNull { p -> label(p)?.let { LauncherApp(p, it, projection = true) } }
         (found + extra).sortedWith(compareBy<LauncherApp>({ !it.projection }, { it.label.lowercase() }))
     }
@@ -62,31 +62,48 @@ internal class PackageManagerShortcutsRepository @Inject constructor(
         runCatching { context.packageManager.let { pm -> pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() } }.getOrNull()
 
     override fun setPinned(packages: List<String>) {
-        prefs.edit().putString(KEY, packages.distinct().joinToString(",")).apply()
+        // CarPlay is always pinned by the app itself, never stored.
+        prefs.edit().putString(KEY, packages.distinct().filter { it != ProjectionApps.CARPLAY_PACKAGE }.joinToString(",")).apply()
         _pinned.value = resolve(packages)
     }
 
     override fun launch(packageName: String): Boolean {
+        val intent = launchIntent(packageName) ?: return false
+        // Same flags as the car's own launcher: a new task, or the running one brought back as it was.
+        // The car's window manager places it in the app area above the dock, like any app.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
+    /**
+     * How to open [packageName]: the EX2 CarPlay activity by name, else the launcher entry, else any
+     * MAIN activity (the car's projection apps only declare MAIN + DEFAULT).
+     */
+    private fun launchIntent(packageName: String): Intent? {
         val pm = context.packageManager
-        val intent = pm.getLaunchIntentForPackage(packageName)
-            ?: LAUNCH_CATEGORIES.firstNotNullOfOrNull { cat ->
-                val probe = Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(packageName)
-                pm.queryIntentActivities(probe, 0).firstOrNull()?.activityInfo?.let { a ->
-                    Intent(Intent.ACTION_MAIN).addCategory(cat).setClassName(a.packageName, a.name)
-                }
+        if (packageName == ProjectionApps.CARPLAY_PACKAGE) {
+            val cp = Intent(Intent.ACTION_MAIN).setClassName(packageName, ProjectionApps.CARPLAY_ACTIVITY)
+            if (runCatching { pm.resolveActivity(cp, 0) }.getOrNull() != null) return cp
+        }
+        pm.getLaunchIntentForPackage(packageName)?.let { return it }
+        return (LAUNCH_CATEGORIES + null).firstNotNullOfOrNull { cat ->
+            val probe = Intent(Intent.ACTION_MAIN).setPackage(packageName).apply { cat?.let(::addCategory) }
+            runCatching { pm.queryIntentActivities(probe, 0) }.getOrNull()?.firstOrNull { it.activityInfo.exported }?.activityInfo?.let { a ->
+                Intent(Intent.ACTION_MAIN).apply { cat?.let(::addCategory) }.setClassName(a.packageName, a.name)
             }
-            ?: return false
-        return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        }
     }
 
     private fun stored(): List<String> = prefs.getString(KEY, "").orEmpty().split(',').filter { it.isNotBlank() }
 
-    /** Labels for the pinned packages; uninstalled ones are kept but shown by package name. */
+    /** CarPlay first when the car has it, then the stored pins; uninstalled ones are kept but shown by package name. */
     private fun resolve(packages: List<String>): List<LauncherApp> {
         val pm = context.packageManager
-        return packages.distinct().map { p ->
-            val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrNull()
-            LauncherApp(p, label ?: p, ProjectionApps.matches(p, label.orEmpty()))
+        val label = { p: String -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrNull() }
+        val carPlay = label(ProjectionApps.CARPLAY_PACKAGE)?.let { LauncherApp(ProjectionApps.CARPLAY_PACKAGE, it, projection = true, fixed = true) }
+        return listOfNotNull(carPlay) + packages.distinct().filter { it != ProjectionApps.CARPLAY_PACKAGE }.map { p ->
+            val l = label(p)
+            LauncherApp(p, l ?: p, ProjectionApps.matches(p, l.orEmpty()))
         }
     }
 
