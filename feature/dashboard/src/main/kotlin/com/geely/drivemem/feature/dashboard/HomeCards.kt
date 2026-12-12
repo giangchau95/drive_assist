@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -62,14 +63,24 @@ import com.geely.drivemem.core.model.home.LauncherApp
 import com.geely.drivemem.core.model.home.VolumeState
 import java.util.Locale
 
-/** Battery colour by level, as the person asked: red, orange, yellow, then green from 70%. */
-internal fun batteryColor(soc: Int?): Color = when {
-    soc == null -> Color(0xFF8A93A3)
-    soc < 20 -> Color(0xFFEF4444)
-    soc < 50 -> Color(0xFFF97316)
-    soc < 70 -> Color(0xFFEAB308)
-    else -> Color(0xFF22C55E)
+/**
+ * Battery colour that changes smoothly with level, as the person asked:
+ * 50..100% light green -> deep green, 20..50% light green -> light yellow, below 20% deep yellow.
+ */
+internal fun batteryColor(soc: Int?): Color {
+    if (soc == null) return Color(0xFF8A93A3)
+    val s = soc.coerceIn(0, 100)
+    return when {
+        s >= 50 -> lerp(BatLightGreen, BatDeepGreen, (s - 50) / 50f)
+        s >= 20 -> lerp(BatLightYellow, BatLightGreen, (s - 20) / 30f)
+        else -> BatDeepYellow
+    }
 }
+
+private val BatDeepGreen = Color(0xFF16A34A)
+private val BatLightGreen = Color(0xFF86EFAC)
+private val BatLightYellow = Color(0xFFFDE68A)
+private val BatDeepYellow = Color(0xFFEAB308)
 
 /** Active gear colour: P red, R yellow, N the accent (as before), D green. */
 @Composable
