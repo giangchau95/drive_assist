@@ -55,6 +55,7 @@ internal interface DataModule {
     @Binds fun bindsDeviceTimeZone(impl: SystemDeviceTimeZone): DeviceTimeZone
     @Binds fun bindsDashboardRepository(impl: DefaultDashboardRepository): DashboardRepository
     @Binds fun bindsVhalInspectorRepository(impl: DefaultVhalInspectorRepository): VhalInspectorRepository
+    @Binds fun bindsPackageInspectorRepository(impl: com.geely.drivemem.core.data.vhal.DefaultPackageInspectorRepository): com.geely.drivemem.core.data.vhal.PackageInspectorRepository
     @Binds fun bindsDailyRepository(impl: DefaultDailyRepository): DailyRepository
     @Binds fun bindsVolumeRepository(impl: SystemVolumeRepository): VolumeRepository
 
