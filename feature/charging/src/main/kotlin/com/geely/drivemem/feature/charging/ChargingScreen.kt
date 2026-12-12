@@ -48,6 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geely.drivemem.core.designsystem.component.DaButton
 import com.geely.drivemem.core.designsystem.component.DaBlockGap
 import com.geely.drivemem.core.designsystem.component.DaCard
+import com.geely.drivemem.core.designsystem.component.DaKpiCard
+import com.geely.drivemem.core.designsystem.component.DaKpiRowHeight
+import com.geely.drivemem.core.designsystem.component.kpiValue
+import androidx.compose.ui.text.AnnotatedString
 import com.geely.drivemem.core.designsystem.component.DaScreenHeader
 import com.geely.drivemem.core.designsystem.component.DaSegmented
 import com.geely.drivemem.core.designsystem.theme.DaTheme
@@ -74,7 +78,9 @@ fun ChargingRoute(modifier: Modifier = Modifier, viewModel: ChargingViewModel = 
 @Composable
 fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit, modifier: Modifier = Modifier) {
     val lang = LocalAppLanguage.current
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val compact = com.geely.drivemem.core.designsystem.layout.LocalCompact.current
+    // Full screen fits like Home (session list scrolls inside its card); split screen scrolls.
+    Column(if (compact) modifier.fillMaxSize().verticalScroll(rememberScrollState()) else modifier.fillMaxSize()) {
         DaScreenHeader(tr("Charging stats", "Thống kê sạc")) {
             DaSegmented(
                 options = listOf(30, 365),
@@ -83,32 +89,26 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
                 onSelect = { onAction(ChargingAction.SelectPeriod(it)) },
             )
         }
-        KpiCard(uiState.overview)
-        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(Modifier.padding(top = DaBlockGap), weights = listOf(46f, 54f)) { i, m ->
-          if (i == 0) SessionsCard(uiState, onAction, m) else
-            Column(m, verticalArrangement = Arrangement.spacedBy(DaBlockGap)) {
-                DaCard(contentPadding = PaddingValues(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CardLabel(tr("Battery range · chronological", "Mức pin · theo thời gian"), Modifier.weight(1f))
-                        Text("● AC", style = DaTheme.typography.caption, color = DaTheme.colors.accent)
-                        Spacer(Modifier.width(12.dp))
-                        Text("● DC", style = DaTheme.typography.caption, color = DaTheme.colors.good)
-                    }
-                    Box(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                        ChargeSocChart(
-                            sessions = uiState.overview?.sessions.orEmpty(),
-                            selectedId = uiState.selectedId,
-                            onSelect = { onAction(ChargingAction.Select(it)) },
-                        )
-                    }
-                }
-                DaCard(contentPadding = PaddingValues(16.dp)) {
-                    CardLabel(tr("Energy Balance", "Cân bằng năng lượng"))
-                    EnergyBalanceChart(uiState.overview?.balance.orEmpty(), Modifier.padding(top = 8.dp))
+        KpiRow(uiState.overview)
+        com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(
+            Modifier.padding(top = DaBlockGap).then(if (compact) Modifier else Modifier.weight(1f)),
+            weights = listOf(46f, 54f),
+            equalHeight = true,
+        ) { i, m ->
+            if (i == 0) {
+                SessionsCard(uiState, onAction, if (compact) m.height(560.dp) else m)
+            } else {
+                DaCard(m, contentPadding = PaddingValues(16.dp)) {
+                    CardLabel(tr("Energy balance · 30 days", "Cân bằng năng lượng · 30 ngày"))
+                    EnergyBalanceChart(
+                        uiState.overview?.balance.orEmpty(),
+                        if (compact) Modifier.padding(top = 8.dp) else Modifier.weight(1f).padding(top = 8.dp),
+                        fill = !compact,
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        if (compact) Spacer(Modifier.height(24.dp))
     }
     ChargingDialogs(uiState, onAction)
 }
@@ -117,31 +117,50 @@ fun ChargingScreen(uiState: ChargingUiState, onAction: (ChargingAction) -> Unit,
 private fun CardLabel(text: String, modifier: Modifier = Modifier) =
     com.geely.drivemem.core.designsystem.component.DaCardTitle(text, modifier)
 
+/** Four Home-style cards; cost per 100 km is the number people compare, so it is highlighted. */
 @Composable
-private fun KpiCard(o: ChargingOverview?, modifier: Modifier = Modifier) {
-    val dash = "—"
-    DaCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-        // One row of six on the wide head-unit screen; two rows of three in split screen.
-        val tiles: List<@Composable (Modifier) -> Unit> = listOf(
-            { m -> Tile(o?.count?.toString() ?: dash, tr("charges", "lần sạc"), m) },
-            { m -> Tile(o?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh) } ?: dash, tr("Energy", "Năng lượng"), m, DaTheme.colors.cool) },
-            { m -> Tile(o?.takeIf { it.costedCount > 0 }?.let { ChargeLabels.vnd(it.totalCost) } ?: dash, tr("Total cost", "Tổng chi phí"), m) },
-            { m -> Tile(o?.costPerKwh?.let(ChargeLabels::vnd) ?: dash, tr("Cost / kWh", "Giá / kWh"), m) },
-            { m -> Tile(o?.costPer100Km?.let(ChargeLabels::vnd) ?: dash, tr("Cost / 100 km", "Chi phí / 100 km"), m) },
-            { m -> Tile(o?.let { String.format(Locale.US, "%.0f km", it.distanceKm) } ?: dash, tr("Distance", "Quãng đường"), m, DaTheme.colors.textDim) },
-        )
-        val perRow = if (com.geely.drivemem.core.designsystem.layout.LocalCompact.current) 3 else 6
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            tiles.chunked(perRow).forEach { row -> Row { row.forEach { it(Modifier.weight(1f)) } } }
+private fun KpiRow(o: ChargingOverview?) {
+    val compact = com.geely.drivemem.core.designsystem.layout.LocalCompact.current
+    val costed = o?.takeIf { it.costedCount > 0 }
+    val ac = o?.sessions?.count { !it.isDcfc } ?: 0
+    val dc = o?.sessions?.count { it.isDcfc } ?: 0
+    com.geely.drivemem.core.designsystem.layout.DaAdaptiveRow(
+        if (compact) Modifier else Modifier.height(DaKpiRowHeight),
+        weights = listOf(1f, 1f, 1f, 1f),
+        equalHeight = true,
+    ) { i, m ->
+        when (i) {
+            0 -> DaKpiCard(
+                tr("Energy charged", "Điện đã sạc"),
+                kpiValue(o?.let { String.format(Locale.US, "%.1f", it.totalKwh) } ?: "—", "kWh"),
+                listOf(tr("Avg per charge", "TB mỗi lần") to o?.takeIf { it.count > 0 }?.let { String.format(Locale.US, "%.1f kWh", it.totalKwh / it.count) }),
+                m,
+                valueColor = DaTheme.colors.good,
+            )
+            1 -> DaKpiCard(
+                tr("Total cost", "Tổng chi phí"),
+                AnnotatedString(costed?.let { ChargeLabels.vnd(it.totalCost) } ?: "—"),
+                listOf(
+                    tr("Per kWh", "Giá / kWh") to o?.costPerKwh?.let(ChargeLabels::vnd),
+                    tr("Sessions with cost", "Phiên có giá") to costed?.takeIf { it.costedCount < it.count }?.let { "${it.costedCount}/${it.count}" },
+                ),
+                m,
+            )
+            2 -> DaKpiCard(
+                tr("Cost / 100 km", "Chi phí / 100 km"),
+                AnnotatedString(o?.costPer100Km?.let(ChargeLabels::vnd) ?: "—"),
+                listOf(tr("Distance driven", "Quãng đường đã chạy") to o?.takeIf { it.distanceKm > 0 }?.let { String.format(Locale.US, "%.0f km", it.distanceKm) }),
+                m,
+                valueColor = DaTheme.colors.accent,
+                highlight = true,
+            )
+            else -> DaKpiCard(
+                tr("Charges", "Số lần sạc"),
+                AnnotatedString(o?.count?.toString() ?: "—"),
+                listOf("AC" to ac.takeIf { it > 0 }?.toString(), "DC" to dc.takeIf { it > 0 }?.toString()),
+                m,
+            )
         }
-    }
-}
-
-@Composable
-private fun Tile(value: String, label: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = DaTheme.colors.text) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold, fontSize = 30.sp), color = color)
-        Text(label, style = DaTheme.typography.caption, color = DaTheme.colors.textDim)
     }
 }
 
@@ -154,7 +173,7 @@ private fun SessionsCard(uiState: ChargingUiState, onAction: (ChargingAction) ->
         if (i >= 0) listState.animateScrollToItem(i)
     }
     DaCard(modifier, contentPadding = PaddingValues(14.dp)) {
-        CardLabel(tr("Charging sessions · newest first", "Các phiên sạc · mới nhất trước"))
+        CardLabel(tr("Charging sessions", "Các phiên sạc"))
         if (uiState.overview != null && sessions.isEmpty()) {
             Text(
                 tr("No charging session recorded yet.", "Chưa ghi nhận phiên sạc nào."),
@@ -163,7 +182,7 @@ private fun SessionsCard(uiState: ChargingUiState, onAction: (ChargingAction) ->
                 modifier = Modifier.padding(top = 16.dp),
             )
         }
-        LazyColumn(Modifier.height(620.dp), state = listState) {
+        LazyColumn(Modifier.weight(1f), state = listState) {
             items(sessions, key = { it.id }) { s ->
                 SessionRow(s, s.id == uiState.selectedId, onAction)
             }
@@ -179,7 +198,7 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
     val unit = SpanStyle(fontSize = 15.sp, color = dim, fontWeight = FontWeight.Medium)
     Column(
         Modifier
-            .padding(top = 16.dp)
+            .padding(top = 10.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(DaTheme.colors.card)
@@ -211,7 +230,8 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
                 color = DaTheme.colors.text,
             )
         }
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SocRangeBar(s.socStart, s.socEnd, color, Modifier.padding(start = 32.dp, top = 6.dp))
+        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(32.dp))
             Text(
                 buildAnnotatedString {
@@ -245,6 +265,21 @@ private fun SessionRow(s: ChargeSummary, selected: Boolean, onAction: (ChargingA
             } else {
                 DaButton(tr("+ Cost", "+ Chi phí"), { onAction(ChargingAction.EditCost(s)) })
             }
+        }
+    }
+}
+
+/** Thin 0–100 % track with the charged range filled; replaces the separate "Battery range" chart. */
+@Composable
+private fun SocRangeBar(start: Int, end: Int, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val track = DaTheme.colors.cardHigh
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(6.dp)) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = r)
+        val a = start.coerceIn(0, 100) / 100f * size.width
+        val b = end.coerceIn(0, 100) / 100f * size.width
+        if (b > a) {
+            drawRoundRect(color, topLeft = androidx.compose.ui.geometry.Offset(a, 0f), size = androidx.compose.ui.geometry.Size(b - a, size.height), cornerRadius = r)
         }
     }
 }

@@ -3,6 +3,7 @@ package com.geely.drivemem.feature.daily
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -25,7 +26,7 @@ internal fun HourlySpeedChart(data: HourlySpeed?, colors: List<Color>, modifier:
     val m = rememberTextMeasurer()
     val dim = DaTheme.colors.textDim
     val style = TextStyle(fontFamily = Onest, fontSize = 13.sp, color = dim)
-    Canvas(modifier.fillMaxWidth().height(170.dp)) {
+    Canvas(modifier.fillMaxWidth().defaultMinSize(minHeight = 170.dp)) {
         val left = 36.dp.toPx()
         val bottom = size.height - 22.dp.toPx()
         val top = 8.dp.toPx()

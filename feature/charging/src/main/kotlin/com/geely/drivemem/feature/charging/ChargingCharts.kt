@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,85 +59,9 @@ internal fun sessionColor(s: ChargeSummary): Color = when {
     else -> DaTheme.colors.accent
 }
 
-/** One horizontal bar per session from start to end SoC, newest first (ChargeSocChart). Tap selects. */
-@Composable
-fun ChargeSocChart(
-    sessions: List<ChargeSummary>,
-    selectedId: Long,
-    onSelect: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val m = rememberTextMeasurer()
-    val dim = DaTheme.colors.textDim
-    val strong = DaTheme.colors.text
-    val track = DaTheme.colors.cardHigh
-    val below = DaTheme.colors.accent.copy(alpha = 0.18f)
-    val colors = sessions.map { sessionColor(it) }
-    val onColors = colors.map { if (it.luminance() > 0.55f) Color.Black else Color.White }
-    val dateFmt = remember { SimpleDateFormat("d/M", Locale.US) }
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height((maxOf(1, sessions.size) * ROW + 42).dp)
-            .pointerInput(sessions) {
-                detectTapGestures { p ->
-                    val i = ((p.y - TOP.dp.toPx()) / ROW.dp.toPx()).toInt()
-                    if (i in sessions.indices) onSelect(sessions[i].id)
-                }
-            },
-    ) {
-        val left = LEFT.dp.toPx()
-        val top = TOP.dp.toPx()
-        val right = size.width - 16.dp.toPx()
-        val w = right - left
-        val bottom = size.height - 8.dp.toPx()
-        for (pct in 0..100 step 25) {
-            val x = left + w * pct / 100f
-            drawLine(track, Offset(x, top), Offset(x, bottom), strokeWidth = 1f)
-            text(m, "$pct%", axisStyle.copy(color = dim), x, top - 12.dp.toPx())
-        }
-        sessions.forEachIndexed { i, s ->
-            val cy = ((i * ROW) + 57).dp.toPx()
-            val half = (if (s.id == selectedId) 13 else 11).dp.toPx()
-            val lo = left + w * minOf(clamp(s.socStart), clamp(s.socEnd)) / 100f
-            val hi = left + w * maxOf(clamp(s.socStart), clamp(s.socEnd)) / 100f
-            val r = CornerRadius(7f)
-            drawRoundRect(track, Offset(left, cy - half), Size(w, half * 2), r)
-            if (lo > left) drawRoundRect(below, Offset(left, cy - half), Size(lo - left, half * 2), r)
-            val end = maxOf(lo + half * 2, hi)
-            drawRoundRect(colors[i].copy(alpha = if (s.id == selectedId) 1f else 0.8f), Offset(lo, cy - half), Size(end - lo, half * 2), r)
-            text(
-                m,
-                ChargeLabels.duration(s),
-                TextStyle(fontFamily = Onest, fontWeight = FontWeight.Bold, fontSize = (half * 0.9f).toSp(), color = onColors[i]),
-                (lo + end) / 2f,
-                cy,
-            )
-            if (s.id == selectedId) {
-                drawRoundRect(
-                    strong,
-                    Offset(lo - 3f, cy - half - 3f),
-                    Size(end - lo + 6f, half * 2 + 6f),
-                    CornerRadius(9f),
-                    style = Stroke(3.dp.toPx()),
-                )
-            }
-            text(m, dateFmt.format(Date(s.startWallMs)), axisStyle.copy(color = dim), left - 8.dp.toPx(), cy, align = 1f)
-        }
-    }
-}
-
-private const val ROW = 46
-private const val TOP = 34
-private const val LEFT = 52
-
-private fun clamp(v: Int) = v.coerceIn(0, 100).toFloat()
-
-private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
-
 /** Per day: driving energy down, regen + AC + DC up (EnergyBalanceChart). Tap a bar for the numbers. */
 @Composable
-fun EnergyBalanceChart(days: List<DayEnergyBalance>, modifier: Modifier = Modifier) {
+fun EnergyBalanceChart(days: List<DayEnergyBalance>, modifier: Modifier = Modifier, fill: Boolean = false) {
     val m = rememberTextMeasurer()
     var selected by remember(days) { mutableIntStateOf(-1) }
     val c = DaTheme.colors
@@ -144,9 +69,8 @@ fun EnergyBalanceChart(days: List<DayEnergyBalance>, modifier: Modifier = Modifi
     val dim = c.textDim
     Column(modifier) {
         Canvas(
-            Modifier
+            (if (fill) Modifier.weight(1f).heightIn(min = 200.dp) else Modifier.height(250.dp))
                 .fillMaxWidth()
-                .height(250.dp)
                 .pointerInput(days) {
                     detectTapGestures { p ->
                         val left = 44.dp.toPx()
