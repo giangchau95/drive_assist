@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951376,
-  "versionName": "1.8.16-29951376",
+  "versionCode": 29951394,
+  "versionName": "1.8.17-29951394",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "HAL Inspector > Packages: \"Open in app area\" button (opens an app inside Drive Assist's own window area, above the dock) and \"Search code\" (finds strings in installed apps' code), to fix CarPlay covering the dock."
+  "changelog": "HAL Inspector code search: package filter, hit counts per package, and a broadcast test field; \"Open in app area\" now leaves the dock out."
 }
