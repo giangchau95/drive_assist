@@ -40,6 +40,19 @@ object StatsDates {
         return dayFormat().format(cal.time)
     }
 
+    /** [from]..[to] inclusive, oldest first; at most [max] days (the latest ones). */
+    fun daysBetween(from: String, to: String, max: Int = 400): List<String> {
+        if (from > to) return listOf(to)
+        val out = ArrayList<String>()
+        var d = to
+        while (out.size < max) {
+            out += d
+            if (d <= from) break
+            d = addDays(d, -1)
+        }
+        return out.asReversed()
+    }
+
     /** Monday..Sunday of the week containing [day]. */
     fun weekDates(day: String): List<String> {
         val cal = calendar(day)

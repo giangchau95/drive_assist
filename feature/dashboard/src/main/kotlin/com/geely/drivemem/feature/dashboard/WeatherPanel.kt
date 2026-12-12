@@ -184,12 +184,21 @@ internal fun WeatherPanel(
 ) {
     val close = { onAction(DashboardAction.CloseWeather) }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        WeatherPanelContent(WeatherPanelModel.from(weather, nowMs, lang = LocalAppLanguage.current), refreshing, onAction)
+        WeatherPanelContent(WeatherPanelModel.from(weather, nowMs, lang = LocalAppLanguage.current), refreshing, onAction) {
+            // Was the weather card's footer before weather moved to the header chip.
+            TimeZoneLine(weather.timeZone, nowMs, onAction)
+        }
     }
 }
 
 @Composable
-internal fun WeatherPanelContent(m: WeatherPanelModel, refreshing: Boolean, onAction: (DashboardAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun WeatherPanelContent(
+    m: WeatherPanelModel,
+    refreshing: Boolean,
+    onAction: (DashboardAction) -> Unit,
+    modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
+) {
     val c = DaTheme.colors
     DaCard(modifier.width(1480.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
         // Header: place, source, refresh, close.
@@ -249,6 +258,7 @@ internal fun WeatherPanelContent(m: WeatherPanelModel, refreshing: Boolean, onAc
                 m.days.forEach { DayRowView(it, m.minC, m.maxC) }
             }
         }
+        footer()
     }
 }
 

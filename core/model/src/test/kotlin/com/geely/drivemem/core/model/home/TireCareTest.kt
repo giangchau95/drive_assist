@@ -28,19 +28,21 @@ class TireCareTest {
 
     @Test
     fun `layout moves within its row and parses stored keys`() {
-        val l = HomeLayout().move(HomeCard.LastTrip, -2)
-        assertEquals(listOf(HomeCard.LastTrip, HomeCard.Today, HomeCard.Month, HomeCard.FullCharge), l.stats)
+        val l = HomeLayout().move(HomeCard.TripMeter, -2)
+        assertEquals(listOf(HomeCard.TripMeter, HomeCard.Today, HomeCard.Month, HomeCard.FullCharge), l.stats)
         assertEquals(HomeLayout.DEFAULT_TOP, l.top)
-        assertEquals(l.stats, HomeLayout().move(HomeCard.LastTrip, -9).stats)
+        assertEquals(l.stats, HomeLayout().move(HomeCard.TripMeter, -9).stats)
+        // Stored 1.8.11 stats row: Last trip gives way to the Trip A/B card.
         assertEquals(
-            listOf(HomeCard.Volume, HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status),
-            HomeLayout.parseRow("volume,bogus,weather,today", HomeLayout.DEFAULT_TOP),
+            listOf(HomeCard.Today, HomeCard.Month, HomeCard.TripMeter, HomeCard.FullCharge),
+            HomeLayout.parseRow("today,month,trip,full", HomeLayout.DEFAULT_STATS),
         )
-        // 1.8.10 layout: the new doors card lands after Drive & Battery.
         assertEquals(
-            listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status, HomeCard.Volume),
-            HomeLayout.parseRow("weather,drive,volume", HomeLayout.DEFAULT_TOP),
+            listOf(HomeCard.Volume, HomeCard.DriveBattery),
+            HomeLayout.parseRow("volume,bogus,status,weather,drive", HomeLayout.DEFAULT_TOP),
         )
+        // 1.8.11 layout: weather and doors leave the top row, volume stays.
+        assertEquals(listOf(HomeCard.DriveBattery, HomeCard.Volume), HomeLayout.parseRow("weather,drive,status,volume", HomeLayout.DEFAULT_TOP))
     }
 
     @Test
