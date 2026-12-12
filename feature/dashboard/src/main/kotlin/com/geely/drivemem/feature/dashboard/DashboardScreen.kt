@@ -314,6 +314,7 @@ private fun StatsCard(
             )
         }
         HomeCard.LastTrip -> LastTripCard(uiState.summary?.lastTrip, modifier)
+        HomeCard.TripMeter -> TripMeterCard(uiState, onAction, modifier)
         HomeCard.FullCharge -> {
             val full = s?.fullCharge
             StatCard(

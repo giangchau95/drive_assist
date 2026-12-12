@@ -49,6 +49,7 @@ internal fun cardName(card: HomeCard): String = when (card) {
     HomeCard.Power -> tr("Power", "Công suất")
     HomeCard.Status -> tr("Doors", "Cửa xe") // not on Home any more
     HomeCard.LastTrip -> tr("Last trip", "Chuyến gần nhất")
+    HomeCard.TripMeter -> tr("Trip A / B", "Trip A / B")
 }
 
 /**

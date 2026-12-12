@@ -86,6 +86,14 @@ class DashboardScreenScreenshotTest {
 
     private val live = LiveCar(72, socExact = 72.4, rangeKm = 288.0, speedKmh = 0.0, gear = "P", odometerKm = 12_345.0, outsideTempC = 29.5, charging = false, plugged = true, acOn = true)
 
+    private val trips = mapOf(
+        com.geely.drivemem.core.model.home.TripMeterId.A to com.geely.drivemem.core.model.home.TripMeter(com.geely.drivemem.core.model.home.TripMeterId.A, now - 5 * 86_400_000L, 12_000.0),
+        com.geely.drivemem.core.model.home.TripMeterId.B to com.geely.drivemem.core.model.home.TripMeter(com.geely.drivemem.core.model.home.TripMeterId.B),
+    )
+    private val tripStats = mapOf(
+        com.geely.drivemem.core.model.home.TripMeterId.A to com.geely.drivemem.core.model.home.TripMeterStats(345.6, 410.0, 46.2, 38.5, 134_750.0, 12, 2),
+    )
+
     private fun shot(
         name: String,
         appearance: Appearance,
@@ -97,7 +105,7 @@ class DashboardScreenScreenshotTest {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), compact = compact) }
+                    DaBackground { DashboardScreen(state.copy(tripMeters = trips, tripStats = tripStats), live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), compact = compact) }
                 }
             }
         }

@@ -28,10 +28,15 @@ class TireCareTest {
 
     @Test
     fun `layout moves within its row and parses stored keys`() {
-        val l = HomeLayout().move(HomeCard.LastTrip, -2)
-        assertEquals(listOf(HomeCard.LastTrip, HomeCard.Today, HomeCard.Month, HomeCard.FullCharge), l.stats)
+        val l = HomeLayout().move(HomeCard.TripMeter, -2)
+        assertEquals(listOf(HomeCard.TripMeter, HomeCard.Today, HomeCard.Month, HomeCard.FullCharge), l.stats)
         assertEquals(HomeLayout.DEFAULT_TOP, l.top)
-        assertEquals(l.stats, HomeLayout().move(HomeCard.LastTrip, -9).stats)
+        assertEquals(l.stats, HomeLayout().move(HomeCard.TripMeter, -9).stats)
+        // Stored 1.8.11 stats row: Last trip gives way to the Trip A/B card.
+        assertEquals(
+            listOf(HomeCard.Today, HomeCard.Month, HomeCard.TripMeter, HomeCard.FullCharge),
+            HomeLayout.parseRow("today,month,trip,full", HomeLayout.DEFAULT_STATS),
+        )
         assertEquals(
             listOf(HomeCard.Volume, HomeCard.DriveBattery),
             HomeLayout.parseRow("volume,bogus,status,weather,drive", HomeLayout.DEFAULT_TOP),

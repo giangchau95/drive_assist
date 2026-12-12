@@ -32,6 +32,7 @@ class DashboardViewModel @Inject constructor(
     private val shortcuts: ShortcutsRepository,
     supplyVoltage: SupplyVoltageRepository,
     private val homeSettings: HomeSettingsRepository,
+    private val tripMeters: com.geely.drivemem.core.data.home.TripMeterRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -71,6 +72,12 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch { weather.snapshot.collect { w -> _uiState.update { it.copy(weather = w) } } }
         viewModelScope.launch { shortcuts.pinned.collect { p -> _uiState.update { it.copy(pinnedApps = p) } } }
         viewModelScope.launch { homeSettings.layout.collect { l -> _uiState.update { it.copy(layout = l) } } }
+        viewModelScope.launch {
+            tripMeters.meters.collect { m ->
+                _uiState.update { it.copy(tripMeters = m) }
+                refreshTrips()
+            }
+        }
         refreshWeather()
     }
 
@@ -109,6 +116,8 @@ class DashboardViewModel @Inject constructor(
             DashboardAction.ToggleArrange -> _uiState.update { it.copy(arranging = !it.arranging) }
             is DashboardAction.MoveCard -> homeSettings.setLayout(homeSettings.layout.value.move(action.card, action.delta))
             DashboardAction.ResetLayout -> homeSettings.setLayout(HomeLayout())
+            is DashboardAction.SelectTrip -> _uiState.update { it.copy(tripSelected = action.id) }
+            is DashboardAction.ResetTrip -> tripMeters.reset(action.id, System.currentTimeMillis(), live.value.odometerKm)
             is DashboardAction.SetTimeZone -> viewModelScope.launch {
                 runCatching { weather.setTimeZone(action.mode, action.manualId) }
             }
@@ -128,6 +137,7 @@ class DashboardViewModel @Inject constructor(
             runCatching { repository.summary() }.onSuccess { s ->
                 _uiState.update { it.copy(summary = s, today = s.today.date) }
             }
+            refreshTrips()
         }
     }
 
@@ -155,6 +165,21 @@ class DashboardViewModel @Inject constructor(
     }
 
     private var lastVolumeWrite = 0L
+
+    private var tripJob: Job? = null
+
+    /** Trip A / B numbers since their reset points (counted from the recorded statistics). */
+    private fun refreshTrips() {
+        tripJob?.cancel()
+        tripJob = viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val odo = live.value.odometerKm
+            val out = tripMeters.meters.value.mapValues { (_, m) ->
+                runCatching { tripMeters.stats(m, odo, now) }.getOrDefault(com.geely.drivemem.core.model.home.TripMeterStats())
+            }
+            _uiState.update { it.copy(tripStats = out) }
+        }
+    }
 
     private fun refreshWeather() {
         viewModelScope.launch { runCatching { weather.refreshIfStale() } }
