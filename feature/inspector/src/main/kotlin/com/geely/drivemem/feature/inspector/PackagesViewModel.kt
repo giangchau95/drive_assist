@@ -44,12 +44,20 @@ data class PackagesUiState(
 
 /** Strings found in apps' dex code, e.g. the intent the car's launcher uses for CarPlay. */
 data class CodeSearchState(
-    val pattern: String = "carplay",
+    val pattern: String = "com\\.njda\\.carplay",
     val allPackages: Boolean = true,
+    /** Regex on package names; a leading "!" leaves the matching packages out. */
+    val packageFilter: String = "!^com\\.njda\\.carplay$",
+    val broadcast: String = "com.njda.carplay.foreground",
     val running: Boolean = false,
     val results: List<Pair<String, String>>? = null,
     val error: String? = null,
-)
+) {
+    /** "package (count)" for each package with hits, most hits first. */
+    val perPackage: String
+        get() = results.orEmpty().groupingBy { it.first }.eachCount().entries.sortedByDescending { it.value }
+            .joinToString("  ·  ") { "${it.key} (${it.value})" }
+}
 
 sealed interface PackagesAction {
     data object Scan : PackagesAction
@@ -63,6 +71,9 @@ sealed interface PackagesAction {
     data class CodePattern(val text: String) : PackagesAction
     data class CodeScope(val allPackages: Boolean) : PackagesAction
     data object RunCodeSearch : PackagesAction
+    data class CodePackages(val text: String) : PackagesAction
+    data class BroadcastText(val text: String) : PackagesAction
+    data object SendBroadcast : PackagesAction
     data object NoticeShown : PackagesAction
 }
 
@@ -97,6 +108,12 @@ class PackagesViewModel @Inject constructor(
             is PackagesAction.CodePattern -> _uiState.update { s -> s.copy(code = s.code?.copy(pattern = action.text)) }
             is PackagesAction.CodeScope -> _uiState.update { s -> s.copy(code = s.code?.copy(allPackages = action.allPackages)) }
             PackagesAction.RunCodeSearch -> runCodeSearch()
+            is PackagesAction.CodePackages -> _uiState.update { s -> s.copy(code = s.code?.copy(packageFilter = action.text)) }
+            is PackagesAction.BroadcastText -> _uiState.update { s -> s.copy(code = s.code?.copy(broadcast = action.text)) }
+            PackagesAction.SendBroadcast -> {
+                val a = _uiState.value.code?.broadcast?.trim().orEmpty()
+                if (a.isNotEmpty()) _uiState.update { it.copy(notice = repository.sendBroadcast(a)) }
+            }
         }
     }
 
@@ -109,7 +126,11 @@ class PackagesViewModel @Inject constructor(
             return
         }
         if (code.pattern.isBlank()) return
+        val pf = code.packageFilter.trim()
+        val negate = pf.startsWith("!")
+        val pkgRegex = runCatching { Regex(pf.removePrefix("!"), RegexOption.IGNORE_CASE) }.getOrNull()?.takeIf { pf.removePrefix("!").isNotBlank() }
         val packages = s.packages.orEmpty().filter { code.allPackages || it.projection }.map { it.packageName }
+            .filter { p -> pkgRegex == null || pkgRegex.containsMatchIn(p) != negate }
         _uiState.update { it.copy(code = code.copy(running = true, error = null, results = null)) }
         viewModelScope.launch {
             val found = runCatching { repository.searchCode(packages, regex) }
