@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951351,
-  "versionName": "1.8.14-29951351",
+  "versionCode": 29951367,
+  "versionName": "1.8.15-29951367",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "HAL Inspector: new Packages view lists installed apps and their screens (exported, launch categories) with a Try open button, to find the car's Apple CarPlay entry for the Home Apps card."
+  "changelog": "Home Apps card: Apple CarPlay is now always the first app (cannot be removed) and opens the car's own CarPlay. Android Auto can be pinned too."
 }
