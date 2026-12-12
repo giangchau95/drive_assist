@@ -26,6 +26,8 @@ data class PackagesUiState(
     /** Packages whose activities are shown; projection candidates start open. */
     val expanded: Set<String> = emptySet(),
     val notice: String? = null,
+    /** "Search in code" panel, null when closed. */
+    val code: CodeSearchState? = null,
 ) {
     val visible: List<InstalledPackage>
         get() = packages.orEmpty().filter { (filter == PackageFilter.All || it.projection) && it.matches(query) }
@@ -40,12 +42,27 @@ data class PackagesUiState(
         }
 }
 
+/** Strings found in apps' dex code, e.g. the intent the car's launcher uses for CarPlay. */
+data class CodeSearchState(
+    val pattern: String = "carplay",
+    val allPackages: Boolean = true,
+    val running: Boolean = false,
+    val results: List<Pair<String, String>>? = null,
+    val error: String? = null,
+)
+
 sealed interface PackagesAction {
     data object Scan : PackagesAction
     data class Query(val text: String) : PackagesAction
     data class Filter(val filter: PackageFilter) : PackagesAction
     data class Toggle(val packageName: String) : PackagesAction
-    data class Open(val packageName: String, val activity: InstalledActivity) : PackagesAction
+    /** [bounds]: left, top, right, bottom on screen to open the window in, or null for the default. */
+    data class Open(val packageName: String, val activity: InstalledActivity, val bounds: IntArray? = null) : PackagesAction
+    data object OpenCodeSearch : PackagesAction
+    data object CloseCodeSearch : PackagesAction
+    data class CodePattern(val text: String) : PackagesAction
+    data class CodeScope(val allPackages: Boolean) : PackagesAction
+    data object RunCodeSearch : PackagesAction
     data object NoticeShown : PackagesAction
 }
 
@@ -71,10 +88,34 @@ class PackagesViewModel @Inject constructor(
                 s.copy(expanded = if (action.packageName in s.expanded) s.expanded - action.packageName else s.expanded + action.packageName)
             }
             is PackagesAction.Open -> {
-                val msg = repository.open(action.packageName, action.activity)
+                val msg = repository.open(action.packageName, action.activity, action.bounds)
                 _uiState.update { it.copy(notice = msg) }
             }
             PackagesAction.NoticeShown -> _uiState.update { it.copy(notice = null) }
+            PackagesAction.OpenCodeSearch -> _uiState.update { it.copy(code = it.code ?: CodeSearchState()) }
+            PackagesAction.CloseCodeSearch -> _uiState.update { it.copy(code = null) }
+            is PackagesAction.CodePattern -> _uiState.update { s -> s.copy(code = s.code?.copy(pattern = action.text)) }
+            is PackagesAction.CodeScope -> _uiState.update { s -> s.copy(code = s.code?.copy(allPackages = action.allPackages)) }
+            PackagesAction.RunCodeSearch -> runCodeSearch()
+        }
+    }
+
+    private fun runCodeSearch() {
+        val s = _uiState.value
+        val code = s.code ?: return
+        if (code.running) return
+        val regex = runCatching { Regex(code.pattern.trim(), RegexOption.IGNORE_CASE) }.getOrElse {
+            _uiState.update { st -> st.copy(code = code.copy(error = tx("Invalid pattern", "Mẫu tìm không hợp lệ"))) }
+            return
+        }
+        if (code.pattern.isBlank()) return
+        val packages = s.packages.orEmpty().filter { code.allPackages || it.projection }.map { it.packageName }
+        _uiState.update { it.copy(code = code.copy(running = true, error = null, results = null)) }
+        viewModelScope.launch {
+            val found = runCatching { repository.searchCode(packages, regex) }
+            _uiState.update { st ->
+                st.copy(code = st.code?.copy(running = false, results = found.getOrDefault(emptyList()), error = found.exceptionOrNull()?.message))
+            }
         }
     }
 

@@ -17,8 +17,14 @@ import javax.inject.Inject
 interface PackageInspectorRepository {
     suspend fun scan(): List<InstalledPackage>
 
-    /** Starts [activity] of [packageName] with an explicit intent; returns a short result line. */
-    fun open(packageName: String, activity: InstalledActivity): String
+    /**
+     * Starts [activity] of [packageName] with an explicit intent; returns a short result line.
+     * [bounds] (left, top, right, bottom on screen) asks the system to place the window there.
+     */
+    fun open(packageName: String, activity: InstalledActivity, bounds: IntArray? = null): String
+
+    /** Strings in the dex code of [packages] matching [pattern], up to [limit], as package to string. */
+    suspend fun searchCode(packages: List<String>, pattern: Regex, limit: Int = 400): List<Pair<String, String>>
 }
 
 internal class DefaultPackageInspectorRepository @Inject constructor(
@@ -62,12 +68,16 @@ internal class DefaultPackageInspectorRepository @Inject constructor(
         )
     }
 
-    override fun open(packageName: String, activity: InstalledActivity): String {
+    override fun open(packageName: String, activity: InstalledActivity, bounds: IntArray?): String {
         val intent = Intent(Intent.ACTION_MAIN).setClassName(packageName, activity.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (activity.mainCategories?.contains(Intent.CATEGORY_LAUNCHER) == true) intent.addCategory(Intent.CATEGORY_LAUNCHER)
+        val options = bounds?.let { b ->
+            android.app.ActivityOptions.makeBasic().setLaunchBounds(android.graphics.Rect(b[0], b[1], b[2], b[3])).toBundle()
+        }
         return try {
-            context.startActivity(intent)
-            tx("Opened ${activity.shortName}", "Đã mở ${activity.shortName}")
+            context.startActivity(intent, options)
+            val where = bounds?.let { " [${it.joinToString(",")}]" }.orEmpty()
+            tx("Opened ${activity.shortName}$where", "Đã mở ${activity.shortName}$where")
         } catch (e: SecurityException) {
             tx("Blocked: ${activity.shortName} is not exported or needs a system permission", "Bị chặn: ${activity.shortName} không exported hoặc cần quyền hệ thống")
         } catch (e: ActivityNotFoundException) {
@@ -75,6 +85,20 @@ internal class DefaultPackageInspectorRepository @Inject constructor(
         } catch (e: RuntimeException) {
             tx("Failed: ", "Lỗi: ") + (e.message ?: e.javaClass.simpleName)
         }
+    }
+
+    override suspend fun searchCode(packages: List<String>, pattern: Regex, limit: Int): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val out = LinkedHashSet<Pair<String, String>>()
+        for (p in packages) {
+            if (out.size >= limit) break
+            val app = runCatching { pm.getApplicationInfo(p, DISABLED) }.getOrNull() ?: continue
+            val dirs = listOfNotNull(app.sourceDir) + app.splitSourceDirs.orEmpty()
+            for (dex in DexStrings.images(dirs)) {
+                DexStrings.strings(dex).filter { it.length <= 200 && pattern.containsMatchIn(it) }.forEach { if (out.size < limit) out += p to it }
+            }
+        }
+        out.toList()
     }
 
     private companion object {
