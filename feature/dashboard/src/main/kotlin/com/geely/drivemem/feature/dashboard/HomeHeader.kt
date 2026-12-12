@@ -311,9 +311,14 @@ data class WeatherChip(
     val label: String,
     val condition: com.geely.drivemem.core.model.weather.WeatherCondition,
     val isDay: Boolean,
+    /** Relative humidity now, %. */
+    val humidityPct: Int? = null,
+    /** Highest chance of rain in the next hours (else today), %. */
+    val rainChancePct: Int? = null,
+    val uvIndex: Double? = null,
 )
 
-/** Weather in one chip next to the 12 V battery; tap opens the weather details. */
+/** Weather in one chip next to the 12 V battery: now, then humidity, rain chance and UV; tap opens the details. */
 @Composable
 private fun WeatherHeaderChip(w: WeatherChip, onClick: () -> Unit) {
     val c = DaTheme.colors
@@ -325,6 +330,25 @@ private fun WeatherHeaderChip(w: WeatherChip, onClick: () -> Unit) {
                 Text(w.temp, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 1)
                 Text(w.label, style = DaTheme.typography.caption.copy(fontSize = 14.sp, lineHeight = 17.sp), color = c.textDim, maxLines = 1)
             }
+            w.humidityPct?.let { WeatherFact(tr("Humidity", "Độ ẩm"), "$it%", c.text) }
+            w.rainChancePct?.let { WeatherFact(tr("Rain", "Mưa"), "$it%", if (it >= 50) c.cool else c.text) }
+            w.uvIndex?.let { uv ->
+                val color = when { uv >= 8 -> c.danger; uv >= 6 -> c.warn; uv >= 3 -> c.heat; else -> c.good }
+                WeatherFact("UV", String.format(Locale.US, "%.0f", uv), color)
+            }
         }
+    }
+}
+
+/** One extra fact in the weather chip, after a thin divider. */
+@Composable
+private fun WeatherFact(label: String, value: String, valueColor: Color) {
+    val c = DaTheme.colors
+    Spacer(Modifier.width(14.dp))
+    Box(Modifier.width(1.dp).height(36.dp).background(c.stroke))
+    Spacer(Modifier.width(14.dp))
+    Column {
+        Text(value, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = valueColor, maxLines = 1)
+        Text(label, style = DaTheme.typography.caption.copy(fontSize = 14.sp, lineHeight = 17.sp), color = c.textDim, maxLines = 1)
     }
 }

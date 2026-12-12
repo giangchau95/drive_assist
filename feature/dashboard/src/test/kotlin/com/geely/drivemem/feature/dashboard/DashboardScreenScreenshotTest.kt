@@ -55,11 +55,11 @@ class DashboardScreenScreenshotTest {
     )
 
     private val weather = WeatherSnapshot(
-        current = CurrentWeather(WeatherCondition.PartlyCloudy, 31.0, 9.0, true, now),
+        current = CurrentWeather(WeatherCondition.PartlyCloudy, 31.0, 9.0, true, now, humidityPct = 63, uvIndex = 7.0),
         days = (28..41).associate { i ->
             val d = if (i <= 30) "2026-11-%02d".format(i) else "2026-12-%02d".format(i - 30)
             val c = listOf(WeatherCondition.Clear, WeatherCondition.PartlyCloudy, WeatherCondition.Rain, WeatherCondition.Cloudy, WeatherCondition.Thunderstorm)[i % 5]
-            d to DayWeather(d, c, 32.0, 25.0, 6.4, 14.0)
+            d to DayWeather(d, c, 32.0, 25.0, 6.4, 14.0, rainChancePct = 40)
         },
         source = "gps",
         timeZone = com.geely.drivemem.core.model.weather.WeatherTimeZone(

@@ -174,6 +174,9 @@ private fun weatherChip(weather: WeatherSnapshot, live: LiveCar, today: String):
         label = current?.condition?.label(lang) ?: day?.condition?.label(lang) ?: tr("Weather", "Thời tiết"),
         condition = condition,
         isDay = current?.isDay ?: true,
+        humidityPct = current?.humidityPct,
+        rainChancePct = weather.hours.take(3).mapNotNull { it.rainChancePct }.maxOrNull() ?: day?.rainChancePct,
+        uvIndex = current?.uvIndex,
     )
 }
 
