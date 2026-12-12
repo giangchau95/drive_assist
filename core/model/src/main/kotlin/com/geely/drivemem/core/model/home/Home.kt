@@ -29,6 +29,13 @@ object ProjectionApps {
     const val CARPLAY_PACKAGE = "com.njda.carplay"
     const val CARPLAY_ACTIVITY = "com.njda.carplay.platform.adapter.CarplayActivity"
 
+    /**
+     * Broadcast that brings CarPlay to the front the way the car's own launcher does: in the app
+     * area with the dock showing. Starting CarplayActivity directly makes it full screen and hides
+     * the dock (both tried on the car 2026-12-12).
+     */
+    const val CARPLAY_FOREGROUND_ACTION = "com.njda.carplay.foreground"
+
     val KNOWN = setOf(
         CARPLAY_PACKAGE, // EX2 Apple CarPlay (MAIN + DEFAULT only, no launcher entry)
         "com.njda.aauto", // EX2 Android Auto (same)
