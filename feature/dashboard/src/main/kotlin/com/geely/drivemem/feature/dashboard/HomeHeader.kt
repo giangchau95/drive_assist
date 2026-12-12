@@ -61,12 +61,14 @@ internal fun HomeHeader(
     onToggleArrange: () -> Unit = {},
     onResetLayout: () -> Unit = {},
     compact: Boolean = false,
+    weather: WeatherChip? = null,
+    onOpenWeather: () -> Unit = {},
 ) {
     // Narrow window: the chips go on their own line under the title.
     if (compact) {
         Column(modifier.fillMaxWidth().padding(bottom = DaBlockGap)) {
             HeaderTitle(nowMs, version, language, onOpenInspector, Modifier.fillMaxWidth())
-            HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout, Modifier.padding(top = 10.dp))
+            HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout, weather, onOpenWeather, Modifier.padding(top = 10.dp))
         }
         return
     }
@@ -75,7 +77,7 @@ internal fun HomeHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HeaderTitle(nowMs, version, language, onOpenInspector, Modifier.weight(1f))
-        HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout)
+        HeaderChips(nowMs, supplyVolts, language, onToggleLanguage, arranging, onToggleArrange, onResetLayout, weather, onOpenWeather)
     }
 }
 
@@ -109,11 +111,14 @@ private fun HeaderChips(
     arranging: Boolean,
     onToggleArrange: () -> Unit,
     onResetLayout: () -> Unit,
+    weather: WeatherChip?,
+    onOpenWeather: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (arranging) TextChip(tr("Default", "Mặc định"), highlighted = false, onClick = onResetLayout)
             TextChip(if (arranging) tr("Done", "Xong") else tr("⇄ Arrange", "⇄ Sắp xếp"), highlighted = arranging, onClick = onToggleArrange)
+            if (weather != null) WeatherHeaderChip(weather, onOpenWeather)
             if (supplyVolts != null) BatteryChip(supplyVolts)
             ClockChip(nowMs)
             LanguageSwitch(language, onToggleLanguage)
@@ -295,6 +300,30 @@ private fun LanguageSwitch(language: AppLanguage, onToggle: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(lang.short, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = if (on) c.onAccent else c.textDim)
+            }
+        }
+    }
+}
+
+/** What the header's weather chip shows (GeelyOS-style: icon, temperature, condition). */
+data class WeatherChip(
+    val temp: String,
+    val label: String,
+    val condition: com.geely.drivemem.core.model.weather.WeatherCondition,
+    val isDay: Boolean,
+)
+
+/** Weather in one chip next to the 12 V battery; tap opens the weather details. */
+@Composable
+private fun WeatherHeaderChip(w: WeatherChip, onClick: () -> Unit) {
+    val c = DaTheme.colors
+    HeaderChip(Modifier.clip(DaTheme.shapes.control).clickable(role = Role.Button, onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.geely.drivemem.core.designsystem.component.DaWeatherIcon(w.condition, size = 40.dp, isDay = w.isDay)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(w.temp, style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 1)
+                Text(w.label, style = DaTheme.typography.caption.copy(fontSize = 14.sp, lineHeight = 17.sp), color = c.textDim, maxLines = 1)
             }
         }
     }

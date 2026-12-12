@@ -110,8 +110,9 @@ data class HomeLayout(
     }
 
     companion object {
-        val DEFAULT_TOP = listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status, HomeCard.Volume)
-        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.LastTrip, HomeCard.FullCharge)
+        /** Weather moved to a header chip (1.8.12); its key stays so old prefs parse. */
+        val DEFAULT_TOP = listOf(HomeCard.DriveBattery, HomeCard.Status)
+        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.LastTrip, HomeCard.FullCharge, HomeCard.Volume)
 
         /**
          * Stored keys back to a row: unknown keys dropped; a missing card (new in this version) goes

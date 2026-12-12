@@ -154,23 +154,17 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
     var dragging by remember { mutableStateOf<Float?>(null) }
     val max = volume.max.coerceAtLeast(1)
     val shown = dragging ?: volume.level.toFloat()
-    DaCard(modifier, contentPadding = PaddingValues(20.dp)) {
-        CardTitle(tr("Volume", "Âm lượng"))
-        Spacer(Modifier.weight(1f).height(8.dp))
-        Text(
-            if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
-            style = DaTheme.typography.display.copy(fontSize = 52.sp, lineHeight = 58.sp),
-            color = c.text,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            if (volume.available) tr("Level ${Math.round(shown)} of ${volume.max}", "Mức ${Math.round(shown)}/${volume.max}") else tr("Not available", "Không khả dụng"),
-            style = DaTheme.typography.caption,
-            color = c.textDim,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
+    // Small card at the end of the stats row: level in the title, slider, then -/+.
+    DaCard(modifier, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+        com.geely.drivemem.core.designsystem.component.DaCardTitle(tr("Volume", "Âm lượng")) {
+            Text(
+                if (volume.available) "${Math.round(shown * 100f / max)}%" else "—",
+                style = DaTheme.typography.headline.copy(fontWeight = FontWeight.Bold),
+                color = c.text,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.weight(1f))
         Slider(
             value = shown,
             onValueChange = {
@@ -183,9 +177,8 @@ internal fun VolumeCard(volume: VolumeState, onAction: (DashboardAction) -> Unit
             valueRange = 0f..max.toFloat(),
             enabled = volume.available,
             colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.tile),
-            modifier = Modifier.padding(top = 6.dp),
         )
-        Spacer(Modifier.weight(1f).height(8.dp))
+        Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StepButton("−", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(-1)) }
             StepButton("+", volume.available, Modifier.weight(1f)) { onAction(DashboardAction.StepVolume(1)) }

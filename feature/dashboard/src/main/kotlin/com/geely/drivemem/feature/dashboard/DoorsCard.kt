@@ -13,7 +13,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -66,18 +70,59 @@ internal fun DoorsCard(status: VehicleStatus, modifier: Modifier) {
                 Text(label, style = DaTheme.typography.caption.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
             }
         }
-        TopViewCar(doors, Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp))
+        val summary = when {
+            !known -> tr("No door data", "Chưa có dữ liệu cửa")
+            open.isEmpty() -> tr("All doors closed", "Tất cả cửa đã đóng")
+            else -> openNames.joinToString(", ")
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > 420.dp) {
+                // Wide card: the car on the left, one line per door on the right.
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TopViewCar(doors, Modifier.weight(1.15f).fillMaxHeight().padding(vertical = 4.dp))
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    ) {
+                        SIDE_DOORS.forEach { DoorRow(doorName(it), doors[it]) }
+                    }
+                }
+            } else {
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                    TopViewCar(doors, Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp))
+                    Text(
+                        summary,
+                        style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (open.isEmpty()) c.textDim else c.warn,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One door in the list: name, and Open (warning) / Closed (dim) in a small tile. */
+@Composable
+private fun DoorRow(name: String, open: Boolean?) {
+    val c = DaTheme.colors
+    val color = when (open) { true -> c.warn; false -> c.good; null -> c.textDim }
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().clip(DaTheme.shapes.control)
+            .background(if (open == true) c.warn.copy(alpha = 0.14f) else c.tile)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(color))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+        Text(name, style = DaTheme.typography.label, color = c.text, maxLines = 1, modifier = Modifier.weight(1f))
         Text(
-            when {
-                !known -> tr("No door data", "Chưa có dữ liệu cửa")
-                open.isEmpty() -> tr("All doors closed", "Tất cả cửa đã đóng")
-                else -> openNames.joinToString(", ")
-            },
-            style = DaTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
-            color = if (open.isEmpty()) c.textDim else c.warn,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.fillMaxWidth(),
+            when (open) { true -> tr("Open", "Mở"); false -> tr("Closed", "Đóng"); null -> "—" },
+            style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold),
+            color = color,
+            maxLines = 1,
         )
     }
 }
