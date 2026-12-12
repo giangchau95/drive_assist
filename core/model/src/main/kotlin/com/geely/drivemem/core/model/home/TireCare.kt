@@ -81,8 +81,9 @@ enum class HomeCard(val key: String) {
     /** Tyres & service: no longer on Home (the person dropped it); key kept so old prefs parse. */
     Tires("tires"),
     FullCharge("full"),
-    /** Power and Vehicle status: removed from Home (the car's standard ids hold stub values). */
+    /** Power: removed from Home (the car's standard ids hold stub values). */
     Power("power"),
+    /** Doors: top-view car from the ECARX vendor door id (top row, since 1.8.11). */
     Status("status"),
     LastTrip("trip");
 
@@ -109,13 +110,21 @@ data class HomeLayout(
     }
 
     companion object {
-        val DEFAULT_TOP = listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Volume)
+        val DEFAULT_TOP = listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status, HomeCard.Volume)
         val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.LastTrip, HomeCard.FullCharge)
 
-        /** Stored keys back to a row: unknown keys dropped, missing cards appended in default order. */
+        /**
+         * Stored keys back to a row: unknown keys dropped; a missing card (new in this version) goes
+         * right after the card it follows in the default order, or first.
+         */
         fun parseRow(stored: String?, defaults: List<HomeCard>): List<HomeCard> {
-            val read = stored.orEmpty().split(',').mapNotNull { HomeCard.fromKey(it.trim()) }.filter { it in defaults }.distinct()
-            return read + defaults.filter { it !in read }
+            val row = stored.orEmpty().split(',').mapNotNull { HomeCard.fromKey(it.trim()) }.filter { it in defaults }.distinct().toMutableList()
+            defaults.forEachIndexed { i, card ->
+                if (card in row) return@forEachIndexed
+                val before = defaults.take(i).lastOrNull { it in row }
+                row.add(if (before == null) 0 else row.indexOf(before) + 1, card)
+            }
+            return row
         }
     }
 }

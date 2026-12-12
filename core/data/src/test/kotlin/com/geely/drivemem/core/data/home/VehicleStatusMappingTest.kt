@@ -32,7 +32,9 @@ class VehicleStatusMappingTest {
             override fun readString(prop: Int, area: Int): String? = if (prop == PropIds.INFO_VIN) PropIds.STUB_VIN else null
         }
         val s = VehicleStatusMapping.read(car, 1L, doorsToo = true)
-        assertFalse(s.hasBodyData)
+        // Only the vendor side doors: no AOSP hood / trunk, windows or locks.
+        assertEquals(setOf(CarOpening.FrontLeft, CarOpening.FrontRight, CarOpening.RearLeft, CarOpening.RearRight), s.doors.keys)
+        assertNull(s.locked)
         assertTrue(s.windows.isEmpty())
         assertNull(s.parkingBrake)
         assertNull(s.headlights)
@@ -48,5 +50,24 @@ class VehicleStatusMappingTest {
         assertTrue(s.windows.isEmpty())
         assertNull(s.locked)
         assertFalse(s.hasBodyData)
+    }
+
+    @Test
+    fun `vendor door id is read per area, non-zero is open`() {
+        val car = object : com.geely.drivemem.core.engine.car.CarPropertySource by DemoCarPropertySource() {
+            override fun readString(prop: Int, area: Int): String? = if (prop == PropIds.INFO_VIN) PropIds.STUB_VIN else null
+            override fun readInt(prop: Int, area: Int): Int? = when {
+                prop != PropIds.DOOR_OPEN_VENDOR -> null
+                area == PropIds.AREA_DOOR_ROW1_RIGHT -> 2
+                area == PropIds.AREA_DOOR_ROW2_LEFT -> 1
+                area == PropIds.AREA_DOOR_ROW2_RIGHT -> null
+                else -> 0
+            }
+        }
+        val s = VehicleStatusMapping.read(car, 1L)
+        assertEquals(false, s.doors[CarOpening.FrontLeft])
+        assertEquals(true, s.doors[CarOpening.FrontRight])
+        assertEquals(true, s.doors[CarOpening.RearLeft])
+        assertFalse(CarOpening.RearRight in s.doors)
     }
 }

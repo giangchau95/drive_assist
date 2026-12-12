@@ -33,8 +33,13 @@ class TireCareTest {
         assertEquals(HomeLayout.DEFAULT_TOP, l.top)
         assertEquals(l.stats, HomeLayout().move(HomeCard.LastTrip, -9).stats)
         assertEquals(
-            listOf(HomeCard.Volume, HomeCard.Weather, HomeCard.DriveBattery),
+            listOf(HomeCard.Volume, HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status),
             HomeLayout.parseRow("volume,bogus,weather,today", HomeLayout.DEFAULT_TOP),
+        )
+        // 1.8.10 layout: the new doors card lands after Drive & Battery.
+        assertEquals(
+            listOf(HomeCard.Weather, HomeCard.DriveBattery, HomeCard.Status, HomeCard.Volume),
+            HomeLayout.parseRow("weather,drive,volume", HomeLayout.DEFAULT_TOP),
         )
     }
 

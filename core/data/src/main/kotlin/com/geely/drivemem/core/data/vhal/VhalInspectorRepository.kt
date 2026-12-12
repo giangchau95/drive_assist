@@ -117,6 +117,8 @@ object VhalNames {
         com.geely.drivemem.core.engine.car.PropIds.PLUG_CONNECTED to "DA: plug connected",
         com.geely.drivemem.core.engine.car.PropIds.PARK_MODE to "DA: park mode",
         com.geely.drivemem.core.engine.car.PropIds.AC_AMBIENT_TEMP to "DA: outside temp (raw)",
+        com.geely.drivemem.core.engine.car.PropIds.BATTERY_12V_VOLTAGE to "DA: 12V battery (V)",
+        com.geely.drivemem.core.engine.car.PropIds.DOOR_OPEN_VENDOR to "DA: door open (per area)",
         com.geely.drivemem.core.engine.car.PropIds.TIRE_TEMPERATURE to "DA: tyre temp (placeholder id)",
     )
 

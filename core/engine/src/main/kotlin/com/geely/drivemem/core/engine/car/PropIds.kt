@@ -54,6 +54,18 @@ object PropIds {
     /** HEADLIGHTS_STATE: int, 0 off, 1 on, 2 daytime running. */
     const val HEADLIGHTS_STATE = 289410560
 
+    /**
+     * ECARX vendor id: 12 V battery voltage in volts (float, global). Read 12.661 V on the EX2 in
+     * the HAL Inspector, 2026-12-12.
+     */
+    const val BATTERY_12V_VOLTAGE = 0x2160A6EC
+
+    /**
+     * ECARX vendor id: door open state (int, one area per side door, VehicleAreaDoor bits).
+     * 0 = closed, anything else = open (assumed; area to door order still to be checked on the car).
+     */
+    const val DOOR_OPEN_VENDOR = 0x264020AA
+
     /** VehicleAreaDoor. */
     const val AREA_DOOR_ROW1_LEFT = 0x1
     const val AREA_DOOR_ROW1_RIGHT = 0x4

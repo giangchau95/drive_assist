@@ -1,8 +1,8 @@
 {
-  "versionCode": 29950140,
-  "versionName": "1.8.10-29950140",
+  "versionCode": 29951015,
+  "versionName": "1.8.11-29951015",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "Layout sized for the car screen: UI drawn at full size (no more ~0.82 scaling), larger text, Home rows re-balanced, 56 dp app icons."
+  "changelog": "12V battery voltage read from the car (ECARX id), new Doors card on Home: top-view car shows which doors are open."
 }
