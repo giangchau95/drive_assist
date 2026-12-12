@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,73 @@ fun PackagesRoute(tabs: @Composable () -> Unit, modifier: Modifier = Modifier, v
         viewModel.onAction(PackagesAction.NoticeShown)
     }
     PackagesScreen(uiState, viewModel::onAction, tabs, modifier)
+    uiState.code?.let { CodeSearchDialog(it, viewModel::onAction) }
+}
+
+@Composable
+internal fun CodeSearchDialog(state: CodeSearchState, onAction: (PackagesAction) -> Unit) {
+    val c = DaTheme.colors
+    val mono = DaTheme.typography.caption.copy(fontFamily = FontFamily.Monospace)
+    Dialog(onDismissRequest = { onAction(PackagesAction.CloseCodeSearch) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DaCard(Modifier.width(1500.dp).height(760.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Search in app code", "Tìm trong mã ứng dụng"), style = DaTheme.typography.title, color = c.text)
+                    Text(
+                        tr("Strings in the apps' dex code matching a pattern (regex). Read only.", "Các chuỗi trong mã dex của ứng dụng khớp mẫu (regex). Chỉ đọc."),
+                        style = DaTheme.typography.caption,
+                        color = c.textDim,
+                    )
+                }
+                DaButton(tr("Close", "Đóng"), { onAction(PackagesAction.CloseCodeSearch) })
+            }
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.weight(1f).height(DaTheme.spacing.touchTarget).clip(DaTheme.shapes.control).background(c.cardHigh).padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    BasicTextField(
+                        value = state.pattern,
+                        onValueChange = { onAction(PackagesAction.CodePattern(it)) },
+                        singleLine = true,
+                        textStyle = DaTheme.typography.body.copy(color = c.text, fontFamily = FontFamily.Monospace),
+                        cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Box(Modifier.width(DaTheme.spacing.sm))
+                DaSegmented(
+                    options = listOf(true, false),
+                    selected = state.allPackages,
+                    label = { if (it) tx("All apps", "Tất cả gói") else tx("Projection", "Chiếu ĐT") },
+                    onSelect = { onAction(PackagesAction.CodeScope(it)) },
+                )
+                Box(Modifier.width(DaTheme.spacing.sm))
+                DaButton(if (state.running) tr("Searching…", "Đang tìm…") else tr("Search", "Tìm"), { onAction(PackagesAction.RunCodeSearch) }, enabled = !state.running)
+            }
+            val results = state.results
+            Text(
+                when {
+                    state.error != null -> state.error
+                    state.running -> tr("Reading app code, can take a minute…", "Đang đọc mã ứng dụng, có thể mất một phút…")
+                    results == null -> tr("Try: carplay | njda | fullscreen | immersive | dock | extra", "Gợi ý: carplay | njda | fullscreen | immersive | dock | extra")
+                    else -> tr("${results.size} strings found", "Tìm thấy ${results.size} chuỗi") + if (results.size >= 400) tr(" (first 400)", " (400 đầu tiên)") else ""
+                },
+                style = DaTheme.typography.caption,
+                color = c.textDim,
+                modifier = Modifier.padding(vertical = 10.dp),
+            )
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(results.orEmpty()) { (pkg, str) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(pkg, style = mono, color = c.textDim, modifier = Modifier.width(380.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(str, style = mono, color = c.text, modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.stroke))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -64,6 +134,7 @@ fun PackagesScreen(
     Column(modifier.fillMaxSize()) {
         DaScreenHeader("HAL Inspector", subtitle = uiState.summary) {
             tabs()
+            DaButton(tr("Search code", "Tìm trong mã"), { onAction(PackagesAction.OpenCodeSearch) }, enabled = uiState.packages != null)
             DaButton(if (uiState.loading) tr("Reading…", "Đang đọc…") else tr("Read again", "Đọc lại"), { onAction(PackagesAction.Scan) }, enabled = !uiState.loading)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +183,7 @@ fun PackagesScreen(
                     item(key = p.packageName) { PackageRow(p, open) { onAction(PackagesAction.Toggle(p.packageName)) } }
                     if (open) {
                         items(p.activities, key = { "${p.packageName}/${it.name}" }) { a ->
-                            ActivityRow(a) { onAction(PackagesAction.Open(p.packageName, a)) }
+                            ActivityRow(a, { onAction(PackagesAction.Open(p.packageName, a)) }) { bounds -> onAction(PackagesAction.Open(p.packageName, a, bounds)) }
                         }
                     }
                 }
@@ -147,7 +218,8 @@ private fun PackageRow(p: InstalledPackage, open: Boolean, onToggle: () -> Unit)
 }
 
 @Composable
-private fun ActivityRow(a: InstalledActivity, onOpen: () -> Unit) {
+private fun ActivityRow(a: InstalledActivity, onOpen: () -> Unit, onOpenInWindow: (IntArray) -> Unit) {
+    val view = LocalView.current
     val c = DaTheme.colors
     val mono = DaTheme.typography.caption.copy(fontFamily = FontFamily.Monospace)
     Row(
@@ -176,6 +248,12 @@ private fun ActivityRow(a: InstalledActivity, onOpen: () -> Unit) {
             )
         }
         DaButton(tr("Try open", "Mở thử"), onOpen)
+        // Same area as Drive Assist's own window, i.e. above the car's dock.
+        DaButton(tr("Open in app area", "Mở trong khung"), {
+            val root = view.rootView
+            val loc = IntArray(2).also { root.getLocationOnScreen(it) }
+            onOpenInWindow(intArrayOf(loc[0], loc[1], loc[0] + root.width, loc[1] + root.height))
+        })
     }
     Box(Modifier.fillMaxWidth().padding(start = 56.dp).height(1.dp).background(c.stroke))
 }
