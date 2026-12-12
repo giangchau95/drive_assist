@@ -62,12 +62,22 @@ object VehicleStatusMapping {
      */
     @Volatile var readDoors: Boolean = false
 
+    /** Side doors in the ECARX vendor id, area order as assumed (person checks it on the car). */
+    private val VENDOR_DOORS = DOORS.take(4)
+
+    /** The four side doors from the ECARX vendor id ([PropIds.DOOR_OPEN_VENDOR]); empty when the car has no such id. */
+    fun vendorDoors(car: CarPropertySource): Map<CarOpening, Boolean> =
+        VENDOR_DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_OPEN_VENDOR, area)?.let { d to (it != 0) } }.toMap()
+
     fun read(car: CarPropertySource, nowMs: Long, doorsToo: Boolean = readDoors): VehicleStatus {
-        // On the AOSP stub VHAL the standard ids are fixed samples, not the car: show none of them.
+        val vendor = vendorDoors(car)
+        // On the AOSP stub VHAL the standard ids are fixed samples, not the car: only vendor ids count.
         if (car.readString(PropIds.INFO_VIN, 0) == PropIds.STUB_VIN) {
-            return VehicleStatus(powerKw = chargerKw(car), readAtMs = nowMs)
+            return VehicleStatus(powerKw = chargerKw(car), doors = vendor, readAtMs = nowMs)
         }
-        val doors = if (!doorsToo) emptyMap() else DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_POS, area)?.let { d to (it > 0) } }.toMap()
+        val aosp = if (!doorsToo) emptyMap() else DOORS.mapNotNull { (d, area) -> car.readInt(PropIds.DOOR_POS, area)?.let { d to (it > 0) } }.toMap()
+        // Vendor side doors win over AOSP; hood / trunk only come from AOSP (no vendor id known).
+        val doors = aosp + vendor
         val windows = WINDOWS.mapNotNull { (w, area) -> car.readInt(PropIds.WINDOW_POS, area)?.let { w to it.coerceIn(0, 100) } }.toMap()
         val lockAreas = listOf(PropIds.AREA_DOOR_ROW1_LEFT, PropIds.AREA_DOOR_ROW1_RIGHT, PropIds.AREA_DOOR_ROW2_LEFT, PropIds.AREA_DOOR_ROW2_RIGHT)
         val locks = if (!doorsToo) emptyList() else lockAreas.mapNotNull { car.readBoolean(PropIds.DOOR_LOCK, it) }

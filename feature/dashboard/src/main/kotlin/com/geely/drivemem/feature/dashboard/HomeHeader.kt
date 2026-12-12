@@ -217,7 +217,7 @@ private fun BatteryChip(volts: Double) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    String.format(Locale.US, "%.1f V", volts),
+                    String.format(Locale.US, "%.2f V", volts),
                     style = DaTheme.typography.label.copy(fontWeight = FontWeight.Bold),
                     color = c.text,
                 )

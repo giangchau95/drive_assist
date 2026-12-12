@@ -39,6 +39,8 @@ class DemoCarPropertySource : CarPropertySource {
         }
         // Body: everything closed and locked, parking brake on, lights off.
         DOOR_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_POS, it)] = 0 }
+        LOCK_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_OPEN_VENDOR, it)] = 0 }
+        values[PropIds.BATTERY_12V_VOLTAGE] = 12.66f
         WINDOW_AREAS.forEach { areaValues[areaKey(PropIds.WINDOW_POS, it)] = 0 }
         LOCK_AREAS.forEach { areaValues[areaKey(PropIds.DOOR_LOCK, it)] = true }
         values[PropIds.PARKING_BRAKE_ON] = true
@@ -150,7 +152,11 @@ class DemoCarPropertySource : CarPropertySource {
 
     /** Door (or hood / trunk) area from [DOOR_AREAS], or every side door when null. */
     fun setDoorOpen(area: Int?, open: Boolean) {
-        (area?.let { listOf(it) } ?: LOCK_AREAS).forEach { areaValues[areaKey(PropIds.DOOR_POS, it)] = if (open) 100 else 0 }
+        (area?.let { listOf(it) } ?: LOCK_AREAS).forEach {
+            areaValues[areaKey(PropIds.DOOR_POS, it)] = if (open) 100 else 0
+            // Side doors also in the ECARX vendor id, as the EX2 reports them.
+            if (it in LOCK_AREAS) areaValues[areaKey(PropIds.DOOR_OPEN_VENDOR, it)] = if (open) 1 else 0
+        }
         if (open) setLocked(false)
     }
 
@@ -168,6 +174,7 @@ class DemoCarPropertySource : CarPropertySource {
     /** Removes the body values: the card then shows what a car that reports none would. */
     fun clearBody() {
         DOOR_AREAS.forEach { areaValues.remove(areaKey(PropIds.DOOR_POS, it)) }
+        LOCK_AREAS.forEach { areaValues.remove(areaKey(PropIds.DOOR_OPEN_VENDOR, it)) }
         WINDOW_AREAS.forEach { areaValues.remove(areaKey(PropIds.WINDOW_POS, it)) }
         LOCK_AREAS.forEach { areaValues.remove(areaKey(PropIds.DOOR_LOCK, it)) }
     }

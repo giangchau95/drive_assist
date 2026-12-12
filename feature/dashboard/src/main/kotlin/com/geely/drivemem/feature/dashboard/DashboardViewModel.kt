@@ -32,6 +32,7 @@ class DashboardViewModel @Inject constructor(
     private val shortcuts: ShortcutsRepository,
     supplyVoltage: SupplyVoltageRepository,
     private val homeSettings: HomeSettingsRepository,
+    vehicleStatus: com.geely.drivemem.core.data.home.VehicleStatusRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -62,6 +63,9 @@ class DashboardViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
 
+    /** Doors for the top-view car card, polled every second while Home is on screen. */
+    val vehicle: StateFlow<com.geely.drivemem.core.model.home.VehicleStatus> = vehicleStatus.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.geely.drivemem.core.model.home.VehicleStatus())
 
     private var loadJob: Job? = null
     private var volumeJob: Job? = null
