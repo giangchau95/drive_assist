@@ -34,6 +34,12 @@ class TestPackageInspectorRepository(
 
     var codeHits: List<Pair<String, String>> = listOf("com.flyme.auto.music" to "com.njda.carplay.action.SHOW")
     val searches = mutableListOf<Pair<List<String>, String>>()
+    val broadcasts = mutableListOf<String>()
+
+    override fun sendBroadcast(action: String): String {
+        broadcasts += action
+        return "Sent $action"
+    }
 
     override suspend fun searchCode(packages: List<String>, pattern: Regex, limit: Int): List<Pair<String, String>> {
         searches += packages to pattern.pattern

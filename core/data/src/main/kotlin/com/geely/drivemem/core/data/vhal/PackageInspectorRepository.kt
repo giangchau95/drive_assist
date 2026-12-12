@@ -25,6 +25,9 @@ interface PackageInspectorRepository {
 
     /** Strings in the dex code of [packages] matching [pattern], up to [limit], as package to string. */
     suspend fun searchCode(packages: List<String>, pattern: Regex, limit: Int = 400): List<Pair<String, String>>
+
+    /** Sends a broadcast with [action] (any app listening may react); returns a short result line. */
+    fun sendBroadcast(action: String): String
 }
 
 internal class DefaultPackageInspectorRepository @Inject constructor(
@@ -100,6 +103,11 @@ internal class DefaultPackageInspectorRepository @Inject constructor(
         }
         out.toList()
     }
+
+    override fun sendBroadcast(action: String): String = runCatching {
+        context.sendBroadcast(Intent(action).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES))
+        tx("Sent $action", "Đã gửi $action")
+    }.getOrElse { tx("Failed: ", "Lỗi: ") + (it.message ?: it.javaClass.simpleName) }
 
     private companion object {
         /** PackageManager.MATCH_DISABLED_COMPONENTS (API 24). */

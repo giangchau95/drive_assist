@@ -75,19 +75,9 @@ internal fun CodeSearchDialog(state: CodeSearchState, onAction: (PackagesAction)
                 DaButton(tr("Close", "Đóng"), { onAction(PackagesAction.CloseCodeSearch) })
             }
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.weight(1f).height(DaTheme.spacing.touchTarget).clip(DaTheme.shapes.control).background(c.cardHigh).padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    BasicTextField(
-                        value = state.pattern,
-                        onValueChange = { onAction(PackagesAction.CodePattern(it)) },
-                        singleLine = true,
-                        textStyle = DaTheme.typography.body.copy(color = c.text, fontFamily = FontFamily.Monospace),
-                        cursorBrush = SolidColor(c.accent),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                CodeField(tr("Text", "Chuỗi"), state.pattern, { onAction(PackagesAction.CodePattern(it)) }, Modifier.weight(1.3f))
+                Box(Modifier.width(DaTheme.spacing.sm))
+                CodeField(tr("Packages", "Gói"), state.packageFilter, { onAction(PackagesAction.CodePackages(it)) }, Modifier.weight(1f))
                 Box(Modifier.width(DaTheme.spacing.sm))
                 DaSegmented(
                     options = listOf(true, false),
@@ -98,12 +88,20 @@ internal fun CodeSearchDialog(state: CodeSearchState, onAction: (PackagesAction)
                 Box(Modifier.width(DaTheme.spacing.sm))
                 DaButton(if (state.running) tr("Searching…", "Đang tìm…") else tr("Search", "Tìm"), { onAction(PackagesAction.RunCodeSearch) }, enabled = !state.running)
             }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CodeField(tr("Broadcast", "Broadcast"), state.broadcast, { onAction(PackagesAction.BroadcastText(it)) }, Modifier.weight(1f))
+                Box(Modifier.width(DaTheme.spacing.sm))
+                DaButton(tr("Send", "Gửi lệnh"), { onAction(PackagesAction.SendBroadcast) })
+            }
             val results = state.results
+            if (!results.isNullOrEmpty()) {
+                Text(state.perPackage, style = mono, color = c.accent, modifier = Modifier.padding(top = 8.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
             Text(
                 when {
                     state.error != null -> state.error
                     state.running -> tr("Reading app code, can take a minute…", "Đang đọc mã ứng dụng, có thể mất một phút…")
-                    results == null -> tr("Try: carplay | njda | fullscreen | immersive | dock | extra", "Gợi ý: carplay | njda | fullscreen | immersive | dock | extra")
+                    results == null -> tr("Packages: regex on package name, ! in front leaves them out.", "Gói: regex theo tên gói, thêm ! ở đầu để loại các gói khớp.")
                     else -> tr("${results.size} strings found", "Tìm thấy ${results.size} chuỗi") + if (results.size >= 400) tr(" (first 400)", " (400 đầu tiên)") else ""
                 },
                 style = DaTheme.typography.caption,
@@ -250,10 +248,28 @@ private fun ActivityRow(a: InstalledActivity, onOpen: () -> Unit, onOpenInWindow
         DaButton(tr("Try open", "Mở thử"), onOpen)
         // Same area as Drive Assist's own window, i.e. above the car's dock.
         DaButton(tr("Open in app area", "Mở trong khung"), {
-            val root = view.rootView
-            val loc = IntArray(2).also { root.getLocationOnScreen(it) }
-            onOpenInWindow(intArrayOf(loc[0], loc[1], loc[0] + root.width, loc[1] + root.height))
+            val r = android.graphics.Rect().also { view.getWindowVisibleDisplayFrame(it) }
+            onOpenInWindow(intArrayOf(r.left, r.top, r.right, r.bottom))
         })
     }
     Box(Modifier.fillMaxWidth().padding(start = 56.dp).height(1.dp).background(c.stroke))
+}
+
+@Composable
+private fun CodeField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier) {
+    val c = DaTheme.colors
+    Row(
+        modifier.height(DaTheme.spacing.touchTarget).clip(DaTheme.shapes.control).background(c.cardHigh).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = DaTheme.typography.caption, color = c.textDim, modifier = Modifier.padding(end = 12.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = DaTheme.typography.body.copy(color = c.text, fontFamily = FontFamily.Monospace),
+            cursorBrush = SolidColor(c.accent),
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
