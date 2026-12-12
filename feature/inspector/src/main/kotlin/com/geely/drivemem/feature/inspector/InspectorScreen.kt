@@ -21,6 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import com.geely.drivemem.core.model.tx
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,8 +43,28 @@ import com.geely.drivemem.core.designsystem.component.DaSegmented
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.vhal.VhalProperty
 
+/** Car properties or installed packages (the latter finds the car's own CarPlay entry). */
+private enum class InspectorTab { Properties, Packages }
+
 @Composable
-fun InspectorRoute(modifier: Modifier = Modifier, viewModel: InspectorViewModel = hiltViewModel()) {
+fun InspectorRoute(modifier: Modifier = Modifier) {
+    var tab by rememberSaveable { mutableStateOf(InspectorTab.Properties) }
+    val tabs: @Composable () -> Unit = {
+        DaSegmented(
+            options = InspectorTab.entries,
+            selected = tab,
+            label = { if (it == InspectorTab.Properties) tx("Car", "Thông số") else tx("Packages", "Gói ứng dụng") },
+            onSelect = { tab = it },
+        )
+    }
+    when (tab) {
+        InspectorTab.Properties -> PropertiesRoute(tabs, modifier)
+        InspectorTab.Packages -> PackagesRoute(tabs, modifier)
+    }
+}
+
+@Composable
+private fun PropertiesRoute(tabs: @Composable () -> Unit, modifier: Modifier = Modifier, viewModel: InspectorViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(uiState.notice) {
@@ -48,14 +72,15 @@ fun InspectorRoute(modifier: Modifier = Modifier, viewModel: InspectorViewModel 
         Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
         viewModel.onAction(InspectorAction.NoticeShown)
     }
-    InspectorScreen(uiState, viewModel::onAction, modifier)
+    InspectorScreen(uiState, viewModel::onAction, modifier, tabs)
 }
 
 @Composable
-fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Unit, modifier: Modifier = Modifier) {
+fun InspectorScreen(uiState: InspectorUiState, onAction: (InspectorAction) -> Unit, modifier: Modifier = Modifier, tabs: @Composable () -> Unit = {}) {
     val c = DaTheme.colors
     Column(modifier.fillMaxSize()) {
         DaScreenHeader("HAL Inspector", subtitle = uiState.summary) {
+            tabs()
             DaButton(tr("Save report", "Lưu báo cáo"), { onAction(InspectorAction.Export) }, enabled = uiState.report?.connected == true)
             DaButton(tr("Mark", "Ghi mốc"), { onAction(InspectorAction.Mark) }, enabled = uiState.report?.connected == true && !uiState.loading)
             DaButton(if (uiState.loading) tr("Reading…", "Đang đọc…") else tr("Read again", "Đọc lại"), { onAction(InspectorAction.Scan) }, enabled = !uiState.loading)
