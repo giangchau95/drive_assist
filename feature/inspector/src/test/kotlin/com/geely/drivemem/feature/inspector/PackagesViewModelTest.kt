@@ -47,7 +47,10 @@ class PackagesViewModelTest {
         vm.onAction(PackagesAction.RunCodeSearch)
         runCurrent()
         assertEquals(listOf("com.flyme.auto.music" to "com.njda.carplay.action.SHOW"), vm.uiState.value.code!!.results)
+        // The default package filter only leaves com.njda.carplay out; the fake has neither.
         assertEquals(2, repo.searches.single().first.size)
+        vm.onAction(PackagesAction.SendBroadcast)
+        assertEquals(listOf("com.njda.carplay.foreground"), repo.broadcasts)
         val carplay = repo.packages.first().activities.first()
         vm.onAction(PackagesAction.Open("com.ecarx.carplay", carplay, intArrayOf(0, 80, 1920, 970)))
         assertEquals("com.ecarx.carplay/com.ecarx.carplay.ui.CarPlayActivity 0,80,1920,970", repo.opened.single())
