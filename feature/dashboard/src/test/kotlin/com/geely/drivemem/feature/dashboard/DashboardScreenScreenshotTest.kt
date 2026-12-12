@@ -84,15 +84,6 @@ class DashboardScreenScreenshotTest {
         ),
     )
 
-    private val doors = com.geely.drivemem.core.model.home.VehicleStatus(
-        doors = mapOf(
-            com.geely.drivemem.core.model.home.CarOpening.FrontLeft to true,
-            com.geely.drivemem.core.model.home.CarOpening.FrontRight to false,
-            com.geely.drivemem.core.model.home.CarOpening.RearLeft to false,
-            com.geely.drivemem.core.model.home.CarOpening.RearRight to true,
-        ),
-    )
-
     private val live = LiveCar(72, 288.0, 0.0, "P", 12_345.0, 29.5, charging = false, plugged = true, acOn = true)
 
     private fun shot(
@@ -106,7 +97,7 @@ class DashboardScreenScreenshotTest {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(com.geely.drivemem.core.designsystem.i18n.LocalAppLanguage provides lang) {
                 DaTheme(appearance) {
-                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), vehicle = doors, compact = compact) }
+                    DaBackground { DashboardScreen(state, live, {}, nowMs = now, header = HeaderInfo("v1.8.2", 12.66, lang), compact = compact) }
                 }
             }
         }

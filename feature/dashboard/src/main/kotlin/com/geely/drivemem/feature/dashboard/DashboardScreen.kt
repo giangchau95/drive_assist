@@ -51,7 +51,6 @@ import com.geely.drivemem.core.designsystem.component.DaWeatherIcon
 import com.geely.drivemem.core.designsystem.theme.DaTheme
 import com.geely.drivemem.core.model.dashboard.LiveCar
 import com.geely.drivemem.core.model.home.HomeCard
-import com.geely.drivemem.core.model.home.VehicleStatus
 import com.geely.drivemem.core.model.home.VolumeState
 import com.geely.drivemem.core.model.stats.DaySession
 import com.geely.drivemem.core.model.weather.WeatherSnapshot
@@ -70,7 +69,6 @@ fun DashboardRoute(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val volume by viewModel.volume.collectAsStateWithLifecycle()
     val supplyVolts by viewModel.supplyVolts.collectAsStateWithLifecycle()
-    val vehicle by viewModel.vehicle.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(DashboardAction.Resume)
         onPauseOrDispose { }
@@ -81,7 +79,6 @@ fun DashboardRoute(
         uiState = uiState,
         live = live,
         volume = volume,
-        vehicle = vehicle,
         onAction = {
             when (it) {
                 DashboardAction.OpenInspector -> onOpenInspector()
@@ -136,13 +133,12 @@ fun DashboardScreen(
     nowMs: Long,
     volume: VolumeState = VolumeState(),
     header: HeaderInfo = HeaderInfo(),
-    vehicle: VehicleStatus = VehicleStatus(),
     compact: Boolean = com.geely.drivemem.core.designsystem.layout.LocalCompact.current,
 ) {
     if (compact) {
-        CompactDashboard(uiState, live, onAction, modifier, nowMs, volume, header, vehicle)
+        CompactDashboard(uiState, live, onAction, modifier, nowMs, volume, header)
     } else {
-        WideDashboard(uiState, live, onAction, modifier, nowMs, volume, header, vehicle)
+        WideDashboard(uiState, live, onAction, modifier, nowMs, volume, header)
     }
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
     if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
@@ -194,7 +190,6 @@ private fun CompactDashboard(
     nowMs: Long,
     volume: VolumeState,
     header: HeaderInfo,
-    vehicle: VehicleStatus,
 ) {
     val layout = uiState.layout
     val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
@@ -209,7 +204,7 @@ private fun CompactDashboard(
                     val i = layout.top.indexOf(card)
                     val w = 1f
                     ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
-                        TopCard(card, uiState, live, vehicle, nowMs, onAction, m)
+                        TopCard(card, uiState, live, volume, nowMs, onAction, m)
                     }
                 }
             }
@@ -241,7 +236,6 @@ private fun WideDashboard(
     nowMs: Long,
     volume: VolumeState,
     header: HeaderInfo,
-    vehicle: VehicleStatus,
 ) {
     Column(modifier.fillMaxSize()) {
         // HAL Inspector is hidden: long-press the wordmark to open it (only needed to read car specs).
@@ -250,12 +244,12 @@ private fun WideDashboard(
         // Drive & Battery card takes the rest. Both rows can be reordered (arrange mode).
         val layout = uiState.layout
         val move: (HomeCard, Int) -> Unit = { card, d -> onAction(DashboardAction.MoveCard(card, d)) }
-        // Top row: Drive & Battery and Doors, 6 : 4. Weather lives in the header chip.
+        // Top row: Drive & Battery and Volume, 6 : 4. Weather lives in the header chip.
         Row(Modifier.weight(1.5f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DaBlockGap)) {
             layout.top.forEachIndexed { i, card ->
                 val slot = Modifier.weight(if (card == HomeCard.DriveBattery) 6f else 4f).fillMaxHeight()
                 ArrangeSlot(card, i, layout.top.size, uiState.arranging, move, slot) { m ->
-                    TopCard(card, uiState, live, vehicle, nowMs, onAction, m)
+                    TopCard(card, uiState, live, volume, nowMs, onAction, m)
                 }
             }
         }
@@ -264,8 +258,7 @@ private fun WideDashboard(
             horizontalArrangement = Arrangement.spacedBy(DaBlockGap),
         ) {
             layout.stats.forEachIndexed { i, card ->
-                // Stats 1.5 each, Volume 4 (person's ratio 1.5-1.5-1.5-1.5-4).
-                val w = if (card == HomeCard.Volume) 4f else 1.5f
+                val w = 1f
                 ArrangeSlot(card, i, layout.stats.size, uiState.arranging, move, Modifier.weight(w).fillMaxHeight()) { m ->
                     StatsCard(card, uiState, live, volume, onAction, m)
                 }
@@ -281,13 +274,13 @@ private fun TopCard(
     card: HomeCard,
     uiState: DashboardUiState,
     live: LiveCar,
-    vehicle: VehicleStatus,
+    volume: VolumeState,
     nowMs: Long,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier,
 ) = when (card) {
     HomeCard.Weather -> WeatherCard(uiState.weather, live, uiState.today, nowMs, onAction, modifier)
-    HomeCard.Status -> DoorsCard(vehicle, modifier)
+    HomeCard.Volume -> VolumeCard(volume, onAction, modifier)
     else -> DriveBatteryCard(live, modifier)
 }
 
@@ -303,7 +296,6 @@ private fun StatsCard(
 ) {
     val s = uiState.summary
     when (card) {
-        HomeCard.Volume -> VolumeCard(volume, onAction, modifier)
         HomeCard.Month -> {
             val month = s?.month
             StatCard(

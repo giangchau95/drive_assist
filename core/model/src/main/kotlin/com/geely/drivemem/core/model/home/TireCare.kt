@@ -83,7 +83,7 @@ enum class HomeCard(val key: String) {
     FullCharge("full"),
     /** Power: removed from Home (the car's standard ids hold stub values). */
     Power("power"),
-    /** Doors: top-view car from the ECARX vendor door id (top row, since 1.8.11). */
+    /** Doors card (1.8.11 only, removed at the person's request); key kept so old prefs parse. */
     Status("status"),
     LastTrip("trip");
 
@@ -111,8 +111,8 @@ data class HomeLayout(
 
     companion object {
         /** Weather moved to a header chip (1.8.12); its key stays so old prefs parse. */
-        val DEFAULT_TOP = listOf(HomeCard.DriveBattery, HomeCard.Status)
-        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.LastTrip, HomeCard.FullCharge, HomeCard.Volume)
+        val DEFAULT_TOP = listOf(HomeCard.DriveBattery, HomeCard.Volume)
+        val DEFAULT_STATS = listOf(HomeCard.Today, HomeCard.Month, HomeCard.LastTrip, HomeCard.FullCharge)
 
         /**
          * Stored keys back to a row: unknown keys dropped; a missing card (new in this version) goes
