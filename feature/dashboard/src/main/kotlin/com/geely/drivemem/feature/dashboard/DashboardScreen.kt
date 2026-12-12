@@ -142,7 +142,7 @@ fun DashboardScreen(
     }
     if (uiState.timeZoneDialog) TimeZoneDialog(uiState.weather.timeZone, nowMs, onAction)
     if (uiState.weatherPanel) WeatherPanel(uiState.weather, uiState.weatherRefreshing, nowMs, onAction)
-    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.map { a -> a.packageName }.toSet(), onAction, launches = uiState.appPickerLaunches) }
+    uiState.appPicker?.let { AppPicker(it, uiState.pinnedApps.filter { a -> !a.fixed }.map { a -> a.packageName }.toSet(), onAction, launches = uiState.appPickerLaunches) }
 }
 
 @Composable

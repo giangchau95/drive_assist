@@ -102,7 +102,7 @@ class DashboardViewModel @Inject constructor(
             DashboardAction.OpenAllApps -> openPicker(launches = true)
             DashboardAction.CloseAppPicker -> _uiState.update { it.copy(appPicker = null) }
             is DashboardAction.TogglePin -> {
-                val now = shortcuts.pinned.value.map { it.packageName }
+                val now = shortcuts.pinned.value.filter { !it.fixed }.map { it.packageName }
                 shortcuts.setPinned(if (action.packageName in now) now - action.packageName else now + action.packageName)
             }
             DashboardAction.RefreshWeather -> {

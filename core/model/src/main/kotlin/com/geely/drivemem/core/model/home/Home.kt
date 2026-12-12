@@ -14,12 +14,24 @@ data class VolumeState(
  * An app on the head unit that can be opened. [projection] marks phone projection apps
  * (Android Auto, a CarPlay adapter, the car maker's phone link), listed first in the picker.
  */
-data class LauncherApp(val packageName: String, val label: String, val projection: Boolean = false)
+data class LauncherApp(
+    val packageName: String,
+    val label: String,
+    val projection: Boolean = false,
+    /** Always first on the Apps card; cannot be unpinned (the car's own Apple CarPlay). */
+    val fixed: Boolean = false,
+)
 
 /** Recognises phone projection apps by package name or label. */
 object ProjectionApps {
     /** Known packages: Android Auto, and common CarPlay / Android Auto adapter apps on Android head units. */
+    /** The EX2 head unit's own Apple CarPlay (read off the car with HAL Inspector > Packages, 2026-12-12). */
+    const val CARPLAY_PACKAGE = "com.njda.carplay"
+    const val CARPLAY_ACTIVITY = "com.njda.carplay.platform.adapter.CarplayActivity"
+
     val KNOWN = setOf(
+        CARPLAY_PACKAGE, // EX2 Apple CarPlay (MAIN + DEFAULT only, no launcher entry)
+        "com.njda.aauto", // EX2 Android Auto (same)
         "com.google.android.projection.gearhead", // Android Auto
         "com.google.android.apps.automotive.templates.host",
         "com.zjinnova.zlink", // ZLink (CarPlay / Android Auto)
