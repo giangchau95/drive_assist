@@ -1,8 +1,8 @@
 {
-  "versionCode": 29951394,
-  "versionName": "1.8.17-29951394",
+  "versionCode": 29951402,
+  "versionName": "1.8.18-29951402",
   "apkUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/update/drive_assist.apk",
   "helperVersionCode": 29911176,
   "helperUrl": "https://raw.githubusercontent.com/giangchau95/drive_assist/main/install/modehelper_lite.apk",
-  "changelog": "HAL Inspector code search: package filter, hit counts per package, and a broadcast test field; \"Open in app area\" now leaves the dock out."
+  "changelog": "Apple CarPlay tile now opens CarPlay inside the app area with the car dock visible (same as the stock launcher). Removed the HAL Inspector package/debug tools to keep the app lighter."
 }
